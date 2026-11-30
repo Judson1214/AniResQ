@@ -129,8 +129,8 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
         "SectionHeading2",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=12,
-        leading=16,
+        fontSize=11.5,
+        leading=15.5,
         textColor=c_secondary,
         spaceBefore=10,
         spaceAfter=4,
@@ -169,15 +169,6 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
         leftIndent=14,
         firstLineIndent=-10,
         spaceAfter=3,
-    )
-
-    code_style = ParagraphStyle(
-        "CodeBlock",
-        parent=styles["Normal"],
-        fontName="Courier",
-        fontSize=8,
-        leading=11,
-        textColor=HexColor("#0F172A"),
     )
 
     table_cell_style = ParagraphStyle(
@@ -267,7 +258,7 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
         ('RIGHTPADDING', (0, 0), (-1, -1), 6),
     ]))
     story.append(meta_table)
-    story.append(Spacer(1, 12))
+    story.append(Spacer(1, 10))
 
     # ------------------------------------------------------------------
     # SECTION 1: EXECUTIVE COLLOQUIUM & SYSTEM ABSTRACT
@@ -340,16 +331,12 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
     # SECTION 3: MATHEMATICAL FORMULATIONS & ALGORITHMS USED
     # ------------------------------------------------------------------
     story.append(Paragraph("3. Mathematical Formulations & Algorithms Used", h1_style))
-    story.append(Paragraph(
-        "AniResQ incorporates rigorous mathematical algorithms across its data pipeline:",
-        body_style
-    ))
 
     # 3.1 Haversine
     story.append(Paragraph("3.1 Geospatial Dispatch: Spherical Haversine Geodesic Distance Formula", h2_style))
     story.append(Paragraph(
-        "When an emergency SOS is reported at coordinates (&phi;<sub>1</sub>, &lambda;<sub>1</sub>), the system calculates "
-        "great-circle geodesic distances across candidate responders (&phi;<sub>2</sub>, &lambda;<sub>2</sub>) on the WGS 84 spherical Earth (R = 6371 km). "
+        "When an emergency SOS is reported or an emergency clinic search is initiated at coordinates (&phi;<sub>1</sub>, &lambda;<sub>1</sub>), the system calculates "
+        "great-circle geodesic distances across candidate responders or veterinary clinics (&phi;<sub>2</sub>, &lambda;<sub>2</sub>) on the WGS 84 spherical Earth (R = 6371 km). "
         "Planar Euclidean approximations (&radic;(&Delta;x<sup>2</sup> + &Delta;y<sup>2</sup>)) are avoided due to severe high-latitude distortion.",
         body_style
     ))
@@ -376,9 +363,7 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
     story.append(t_hav)
     story.append(Spacer(1, 6))
     story.append(Paragraph(
-        "<b>Database Implementation:</b> Encapsulated in the PostgreSQL procedure <code>get_nearby_responders(p_lat, p_lon, p_max_radius_km)</code>, "
-        "indexed by a composite partial index over active volunteers and NGOs (<code>alerts_enabled = true</code>). "
-        "If no active responders exist within the immediate perimeter, the engine gracefully alerts unconfigured responders under the global ceiling (default 100 km).",
+        "<b>Spatial Indexing & Clinic Sorting:</b> Implemented in PostgreSQL via <code>get_nearby_responders</code> for volunteer alerts, and dynamically evaluated in <code>/api/appointments/vets</code> to rank closest clinics for emergency animal transport.",
         body_style
     ))
 
@@ -433,6 +418,12 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
             Paragraph("PENDING<br/>DISPATCHED<br/>IN_PROGRESS<br/>RESOLVED<br/>CANCELLED", table_cell_style),
             Paragraph("PENDING &rarr; DISPATCHED<br/>DISPATCHED &rarr; IN_PROGRESS<br/>IN_PROGRESS &rarr; RESOLVED<br/>* &rarr; CANCELLED", table_cell_style),
             Paragraph("Only staff/NGOs can assign volunteers. Citizens can only cancel their own pending reports. Automatically appends an immutable timeline record.", table_cell_style),
+        ],
+        [
+            Paragraph("<b>Veterinary Appointments</b>", table_cell_style),
+            Paragraph("REQUESTED<br/>CONFIRMED<br/>COMPLETED<br/>CANCELLED", table_cell_style),
+            Paragraph("REQUESTED &rarr; CONFIRMED<br/>CONFIRMED &rarr; COMPLETED<br/>* &rarr; CANCELLED", table_cell_style),
+            Paragraph("Guarded by partial unique index (uq_vet_active_slot). Completing consultation records diagnosis, prescriptions, and cascades health recovery to animal profile.", table_cell_style),
         ],
         [
             Paragraph("<b>Animal Lifecycle</b>", table_cell_style),
@@ -506,21 +497,30 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
     story.append(Paragraph("• <b>Threaded Sighting Updates:</b> Citizens post sighting updates and replies on active cases to coordinate rapid reunions.", bullet_style))
     story.append(Paragraph("• <b>Anti-Scraping PII Protection:</b> Reporter contact details (phone, email) are redacted for unauthenticated visitors to prevent web harvesting.", bullet_style))
 
-    # 4.4 Operator Registry
-    story.append(Paragraph("4.4 Operator Verification & Identity Clearance", h2_style))
+    # 4.4 Veterinary Booking Engine (NEWLY IMPLEMENTED)
+    story.append(Paragraph("4.4 Veterinary Booking Engine & Clinical Consultation Center", h2_style))
+    story.append(Paragraph("• <b>Accredited Clinic Directory (/vets):</b> Searchable directory of verified veterinarians with automatic spatial Haversine distance ranking based on citizen or rescue GPS coordinates.", bullet_style))
+    story.append(Paragraph("• <b>Collision-Guarded Slot Reservation:</b> Database partial unique index (uq_vet_active_slot) prevents double-booking active consultation slots across doctors.", bullet_style))
+    story.append(Paragraph("• <b>Multi-Category Clinical Care:</b> Structured appointment categorization covering ROUTINE_CHECKUP, RESCUE_EMERGENCY, VACCINATION, SURGERY, and FOLLOW_UP.", bullet_style))
+    story.append(Paragraph("• <b>Clinician Medical Portal (VetDashboard):</b> Accredited vets review appointments, confirm slots, and complete examinations by inputting diagnosis and medication prescriptions.", bullet_style))
+    story.append(Paragraph("• <b>Automated Clinical Cascading:</b> Completed consultations atomically update linked animal health statuses to RECOVERING and sync medical observations.", bullet_style))
+    story.append(Paragraph("• <b>Citizen Appointment Hub:</b> Citizens and rescuers track real-time booking statuses and review veterinarian instructions in their personal dashboard.", bullet_style))
+
+    # 4.5 Operator Registry
+    story.append(Paragraph("4.5 Operator Verification & Identity Clearance", h2_style))
     story.append(Paragraph("• <b>Role Elevation Requests:</b> Citizens can apply for elevated credentials (VOLUNTEER, NGO, SHELTER, VET) with government ID uploads.", bullet_style))
     story.append(Paragraph("• <b>Government ID Security:</b> Stores document references with restricted access, logging document last-4 characters for administrative verification.", bullet_style))
     story.append(Paragraph("• <b>Operational Service Radius:</b> Responders configure their active service radius (service_radius_km) and alert preferences.", bullet_style))
 
-    # 4.5 Governance & Audit
-    story.append(Paragraph("4.5 Governance, Auditability & Moderation", h2_style))
+    # 4.6 Governance & Audit
+    story.append(Paragraph("4.6 Governance, Auditability & Moderation", h2_style))
     story.append(Paragraph("• <b>Append-Only Audit Engine:</b> System logs every security event, role transition, incident reassignment, and account modification.", bullet_style))
     story.append(Paragraph("• <b>Dynamic System Settings:</b> Hot-reconfigurable platform constants stored in PostgreSQL (e.g. maxBroadcastCeilingKm, rate limits) modifiable without server restarts.", bullet_style))
     story.append(Paragraph("• <b>Content Moderation:</b> Community flagging pipeline allowing users to report false distress calls, spam, or abusive behavior for admin triage.", bullet_style))
 
-    # 4.6 Notifications
-    story.append(Paragraph("4.6 Real-Time Notification Engine", h2_style))
-    story.append(Paragraph("• <b>Targeted Notification Inbox:</b> Instant system notifications for rescue dispatches, adoption application decisions, and sighting reports.", bullet_style))
+    # 4.7 Notifications
+    story.append(Paragraph("4.7 Real-Time Notification Engine", h2_style))
+    story.append(Paragraph("• <b>Targeted Notification Inbox:</b> Instant system notifications for rescue dispatches, adoption application decisions, veterinary bookings, and sighting reports.", bullet_style))
     story.append(Paragraph("• <b>Batch & Bulk Dispatch:</b> High-performance bulk notification insertion for geofenced emergency broadcasts.", bullet_style))
     story.append(Spacer(1, 8))
 
@@ -624,10 +624,16 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
             Paragraph("Verified roles (VOLUNTEER, NGO, VET) and assigned ownership.", table_cell_style),
         ],
         [
+            Paragraph("<b>Veterinary Linkage</b>", table_cell_style),
+            Paragraph("Untracked phone calls to clinics.", table_cell_style),
+            Paragraph("None.", table_cell_style),
+            Paragraph("Direct appointment booking engine with clinical prescription syncing.", table_cell_style),
+        ],
+        [
             Paragraph("<b>Continuity of Care</b>", table_cell_style),
             Paragraph("Information lost as messages scroll out of view.", table_cell_style),
             Paragraph("Begins only after animal is healthy.", table_cell_style),
-            Paragraph("End-to-end: Rescue &rarr; Treatment &rarr; Shelter &rarr; Adoption.", table_cell_style),
+            Paragraph("End-to-end: Rescue &rarr; Vet Treatment &rarr; Shelter &rarr; Adoption.", table_cell_style),
         ],
         [
             Paragraph("<b>Data Privacy</b>", table_cell_style),
@@ -661,12 +667,14 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
         ("Q1: Why choose FastAPI over Django or Flask?",
          "FastAPI delivers asynchronous ASGI concurrency with performance comparable to Go/Node.js. It features native Pydantic v2 data validation, type hints, and automated OpenAPI 3.0 interactive documentation. Flask lacks built-in asynchronous primitives and validation, while Django is an overly monolithic ORM framework unsuitable for microservices decoupled from a managed Supabase database."),
         ("Q2: Why use a Relational Database (PostgreSQL) instead of NoSQL (MongoDB/Firestore)?",
-         "Animal rescue operations represent a complex relational domain: an emergency rescue links to citizen reporters, assigned volunteers, medical records, and eventual adoption applications. PostgreSQL guarantees ACID transactional consistency, foreign key referential integrity (ON DELETE SET NULL / CASCADE), and robust database-level Row Level Security (RLS) policies that NoSQL cannot reliably provide."),
-        ("Q3: How does the system handle concurrent updates to the same adoption application or rescue?",
+         "Animal rescue operations represent a complex relational domain: an emergency rescue links to citizen reporters, assigned volunteers, medical appointments, medical records, and eventual adoption applications. PostgreSQL guarantees ACID transactional consistency, foreign key referential integrity (ON DELETE SET NULL / CASCADE), and robust database-level Row Level Security (RLS) policies that NoSQL cannot reliably provide."),
+        ("Q3: How does the Veterinary Booking Engine prevent double-booking?",
+         "The database enforces a partial unique composite index `uq_vet_active_slot` on `(vet_id, appointment_date, appointment_time)` filtered to active statuses (`REQUESTED`, `CONFIRMED`). If another citizen attempts to reserve the same veterinarian at the same time slot, PostgreSQL aborts the transaction with an atomic unique constraint violation, mapped by FastAPI to an HTTP 409 Conflict error."),
+        ("Q4: How does the system handle concurrent updates to adoption applications or rescues?",
          "The backend uses optimistic concurrency checks. When modifying application or rescue states, update queries verify that the current database status matches the expected state (e.g. status == 'SUBMITTED'). If another reviewer concurrently modified the record, the row count is zero, triggering an HTTP 409 Conflict with the updated status rather than silently overwriting."),
-        ("Q4: How are citizen locations protected from malicious actors?",
+        ("Q5: How are citizen locations protected from malicious actors?",
          "AniResQ implements a dual-layer privacy strategy: (1) Public map endpoints apply coordinate quantization (rounding coordinates to 2 decimal places), adding ~1.11 km of deliberate spatial uncertainty to prevent stalking or theft. (2) Exact GPS telemetry is strictly restricted to verified staff, NGOs, and assigned responders through PostgreSQL RLS and FastAPI dependency checks."),
-        ("Q5: What is the purpose of the sliding-window rate limiter in Lua?",
+        ("Q6: What is the purpose of the sliding-window rate limiter in Lua?",
          "Fixed-window counters permit up to twice the rate limit during window boundary transitions (burst attacks). AniResQ's sliding window tracks individual timestamps in a Redis sorted set (ZSET), calculating dynamic Retry-After headers and maintaining a continuous window. Executing this inside a Redis Lua script guarantees atomicity across distributed API server replicas without database race conditions."),
     ]
 
@@ -682,7 +690,7 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
     story.append(HRFlowable(width="100%", thickness=1, color=c_primary, spaceBefore=4, spaceAfter=8))
     story.append(Paragraph(
         "<b>Summary Conclusion:</b> AniResQ establishes an end-to-end engineering solution for animal welfare operations. "
-        "Through mathematical geospatial routing, atomic rate limiting, deterministic finite state machines, and dual-boundary security enforcement, "
+        "Through mathematical geospatial routing, atomic rate limiting, deterministic finite state machines, complete veterinary clinical scheduling, and dual-boundary security enforcement, "
         "the platform demonstrates academic rigor, software engineering best practices, and real-world societal impact.",
         callout_style
     ))
