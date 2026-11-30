@@ -691,6 +691,62 @@ export interface paths {
         patch: operations["update_report_status_api_reports__id__patch"];
         trace?: never;
     };
+    "/api/appointments/vets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Accredited Vets
+         * @description Returns accredited veterinarians with contact info and clinic locations.
+         *     If GPS coordinates are provided, computes spatial Haversine distance and sorts by proximity.
+         */
+        get: operations["get_accredited_vets_api_appointments_vets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Appointments */
+        get: operations["get_appointments_api_appointments__get"];
+        put?: never;
+        /** Create Appointment */
+        post: operations["create_appointment_api_appointments__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{appointment_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Appointment Status */
+        patch: operations["update_appointment_status_api_appointments__appointment_id__status_patch"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1002,6 +1058,91 @@ export interface components {
             specialNeeds?: string | null;
             /** Photos */
             photos?: string[] | null;
+        };
+        /** AppointmentCreate */
+        AppointmentCreate: {
+            /** Vetid */
+            vetId: string;
+            /** Petname */
+            petName: string;
+            /**
+             * Species
+             * @default DOG
+             */
+            species: string;
+            /** Animalid */
+            animalId?: string | null;
+            /** Rescueid */
+            rescueId?: string | null;
+            /** Appointmentdate */
+            appointmentDate: string;
+            /** Appointmenttime */
+            appointmentTime: string;
+            /**
+             * Type
+             * @default ROUTINE_CHECKUP
+             */
+            type: string;
+            /** Reason */
+            reason: string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** AppointmentResponse */
+        AppointmentResponse: {
+            /** Id */
+            id: string;
+            /** Vetid */
+            vetId: string;
+            /** Vetname */
+            vetName?: string | null;
+            /** Vetemail */
+            vetEmail?: string | null;
+            /** Vetclinicaddress */
+            vetClinicAddress?: string | null;
+            /** Bookedby */
+            bookedBy?: string | null;
+            /** Bookedbyname */
+            bookedByName?: string | null;
+            /** Petname */
+            petName: string;
+            /** Species */
+            species: string;
+            /** Animalid */
+            animalId?: string | null;
+            /** Rescueid */
+            rescueId?: string | null;
+            /** Appointmentdate */
+            appointmentDate: string;
+            /** Appointmenttime */
+            appointmentTime: string;
+            /** Type */
+            type: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Diagnosis */
+            diagnosis?: string | null;
+            /** Prescriptions */
+            prescriptions?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Createdat */
+            createdAt: string;
+            /** Updatedat */
+            updatedAt?: string | null;
+        };
+        /** AppointmentStatusUpdate */
+        AppointmentStatusUpdate: {
+            /** Status */
+            status: string;
+            /** Diagnosis */
+            diagnosis?: string | null;
+            /** Prescriptions */
+            prescriptions?: string | null;
+            /** Notes */
+            notes?: string | null;
         };
         /** AssignVolunteerRequest */
         AssignVolunteerRequest: {
@@ -1533,6 +1674,46 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VetDirectoryResponse */
+        VetDirectoryResponse: {
+            /** Id */
+            id: string;
+            /** Displayname */
+            displayName: string;
+            /** Email */
+            email: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string | null;
+            /**
+             * Address
+             * @default
+             */
+            address: string | null;
+            /**
+             * Bio
+             * @default
+             */
+            bio: string | null;
+            /**
+             * Avatarurl
+             * @default
+             */
+            avatarUrl: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Serviceradiuskm
+             * @default 15
+             */
+            serviceRadiusKm: number;
+            /** Distancekm */
+            distanceKm?: number | null;
         };
     };
     responses: never;
@@ -3131,6 +3312,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_accredited_vets_api_appointments_vets_get: {
+        parameters: {
+            query?: {
+                latitude?: number | null;
+                longitude?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VetDirectoryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_appointments_api_appointments__get: {
+        parameters: {
+            query?: {
+                vetId?: string | null;
+                bookedBy?: string | null;
+                status?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_appointment_api_appointments__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_appointment_status_api_appointments__appointment_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentStatusUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentResponse"];
                 };
             };
             /** @description Validation Error */

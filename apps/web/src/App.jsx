@@ -11,6 +11,7 @@ const LoginPage = lazy(() => import("@/pages/LoginPage"));
 const RegisterPage = lazy(() => import("@/pages/RegisterPage"));
 const AnimalsPage = lazy(() => import("@/pages/AnimalsPage"));
 const AnimalDetailPage = lazy(() => import("@/pages/AnimalDetailPage"));
+const VetDirectoryPage = lazy(() => import("@/pages/VetDirectoryPage"));
 const RescueListPage = lazy(() => import("@/pages/RescueListPage"));
 const RescueDetailPage = lazy(() => import("@/pages/RescueDetailPage"));
 const ReportRescuePage = lazy(() => import("@/pages/ReportRescuePage"));
@@ -55,6 +56,7 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/animals" element={<AnimalsPage />} />
           <Route path="/animals/:id" element={<AnimalDetailPage />} />
+          <Route path="/vets" element={<VetDirectoryPage />} />
           <Route
             path="/lost-found"
             element={

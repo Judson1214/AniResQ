@@ -23,7 +23,8 @@ const Navbar = () => {
     { name: "Home", href: "/" },
     { name: "Rescue Map", href: "/rescue" },
     { name: "Animals", href: "/animals" },
-    { name: "Lost & Found", href: "/lost-found" }
+    { name: "Lost & Found", href: "/lost-found" },
+    { name: "Veterinarians", href: "/vets" },
   ];
   const getInitials = (name) => {
     return name.split(" ").map((n) => n[0]).join("").toUpperCase().substring(0, 2);

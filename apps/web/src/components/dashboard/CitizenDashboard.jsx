@@ -1,11 +1,13 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { HeartHandshake, Megaphone, ArrowRight, Clock, Loader2, Trophy, Star } from "lucide-react";
+import { HeartHandshake, Megaphone, ArrowRight, Clock, Loader2, Trophy, Star, Stethoscope, Calendar, CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
 import { getRescueRequests } from "@/services/rescue.service";
 import { getPosts } from "@/services/lostfound.service";
+import { getAppointments } from "@/services/appointment.service";
 import { RescueCard } from "@/components/rescue/RescueCard";
 import { LostFoundStatus, LostFoundType } from "@aniresq/shared-types";
 
@@ -21,6 +23,12 @@ const CitizenDashboard = () => {
   const { data: achievements, isLoading: loadingAchievements } = useQuery({
     queryKey: ["my-achievements", user?.uid],
     queryFn: () => getPosts({ reporterId: user?.uid, status: LostFoundStatus.RESOLVED }),
+    enabled: !!user?.uid,
+  });
+
+  const { data: myAppointments = [], isLoading: loadingAppointments } = useQuery({
+    queryKey: ["my-appointments", user?.uid],
+    queryFn: () => getAppointments(),
     enabled: !!user?.uid,
   });
 
@@ -120,6 +128,89 @@ const CitizenDashboard = () => {
           </Button>
         </div>
       </Link>
+
+      {/* Veterinary Clinic & Appointments Banner */}
+      <Link to="/vets" className="block group mt-6">
+        <div className="bg-gradient-to-r from-emerald-600/20 to-teal-600/20 border border-emerald-500/30 rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-6 hover:border-emerald-500/50 transition-colors">
+          <div>
+            <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider mb-1">
+              <Stethoscope size={16} /> Clinical Healthcare Network
+            </div>
+            <h2 className="text-2xl font-bold text-white mb-2">Book Veterinary Care & Checkups</h2>
+            <p className="text-slate-400">Schedule appointments with accredited local animal doctors for routine checkups, vaccinations, or emergency rescue treatments.</p>
+          </div>
+          <Button className="bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-8 h-12 shadow-lg shadow-emerald-500/20 shrink-0">
+            Find Veterinarians
+          </Button>
+        </div>
+      </Link>
+
+      {/* My Veterinary Appointments Section */}
+      <div className="mt-12">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+            <Stethoscope className="text-emerald-400" /> My Veterinary Appointments
+          </h2>
+          <Button asChild size="sm" variant="outline" className="border-slate-700 text-slate-300 hover:text-white">
+            <Link to="/vets">Book New Appointment</Link>
+          </Button>
+        </div>
+
+        {loadingAppointments ? (
+          <div className="flex justify-center p-12">
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-500" />
+          </div>
+        ) : myAppointments && myAppointments.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {myAppointments.map((app) => (
+              <Card key={app.id} className="bg-slate-900/60 border-slate-800 rounded-2xl p-5 space-y-3">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-white">{app.petName}</h3>
+                    <p className="text-xs text-slate-400">Dr. {app.vetName || "Veterinary Clinic"}</p>
+                  </div>
+                  <Badge
+                    className={
+                      app.status === "CONFIRMED"
+                        ? "bg-blue-500/10 text-blue-400 border-blue-500/20 text-xs"
+                        : app.status === "COMPLETED"
+                        ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-xs"
+                        : app.status === "CANCELLED"
+                        ? "bg-rose-500/10 text-rose-400 border-rose-500/20 text-xs"
+                        : "bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs"
+                    }
+                  >
+                    {app.status}
+                  </Badge>
+                </div>
+                <div className="flex items-center gap-4 text-xs text-slate-300">
+                  <span className="flex items-center gap-1">
+                    <Calendar size={13} className="text-emerald-400" /> {app.appointmentDate}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <Clock size={13} className="text-emerald-400" /> {app.appointmentTime}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
+                  <strong>Reason:</strong> {app.reason}
+                </p>
+                {app.diagnosis && (
+                  <div className="text-xs text-emerald-300 bg-emerald-950/20 p-2.5 rounded-lg border border-emerald-900/40">
+                    <strong>Diagnosis:</strong> {app.diagnosis}
+                    {app.prescriptions && <p className="mt-1"><strong>Rx:</strong> {app.prescriptions}</p>}
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-[#131B2C] border border-slate-800 rounded-3xl p-8 text-center text-slate-400">
+            <Stethoscope className="w-10 h-10 mx-auto text-slate-600 mb-3" />
+            <h3 className="text-base font-bold text-slate-300">No Veterinary Appointments Booked</h3>
+            <p className="mt-1 text-xs">Need medical attention for a pet or rescued animal? Schedule an appointment with accredited veterinarians.</p>
+          </div>
+        )}
+      </div>
 
       {/* My Reported Rescues Section */}
       <div className="mt-12">

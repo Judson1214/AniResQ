@@ -4,3 +4,4 @@ export * from "./animal";
 export * from "./adoption";
 export * from "./notification";
 export * from "./lostfound";
+export * from "./appointment";
