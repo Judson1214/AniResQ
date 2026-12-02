@@ -1,6 +1,6 @@
 # AniResQ
 
-A community-driven animal rescue, adoption, and lost-and-found management platform.
+A full-stack, community-driven animal rescue, veterinary consultation, pet adoption, and lost-and-found coordination platform.
 
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
@@ -13,124 +13,161 @@ A community-driven animal rescue, adoption, and lost-and-found management platfo
 
 ---
 
-## Architecture & Technology Stack
+## Architecture & Monorepo Structure
 
-AniResQ is engineered as a Turborepo monorepo with a decoupled FastAPI Python backend, a Vite + React modern frontend, and a managed Supabase database, authentication, and object storage layer:
+AniResQ is engineered as a **Turborepo monorepo** using **pnpm workspaces**, maintaining clean boundaries between presentation, API business logic, shared domain contracts, and PostgreSQL persistence:
 
-- **Frontend (`apps/web`)**: Single-page application built with React 18, Vite, Tailwind CSS, TanStack React Query, Zustand, React Hook Form, Leaflet, and Lucide icons.
-- **Backend API (`apps/api`)**: High-performance RESTful API built with FastAPI, Pydantic v2, HTTPBearer JWT token authentication, Pytest, and the Supabase Python SDK.
-- **Database & Auth (`Supabase`)**:
-  - **PostgreSQL**: Relational schema with strict foreign keys, enum types, automatic timestamp triggers, and Row-Level Security (RLS).
-  - **GoTrue Auth**: Secure JWT-based authentication with role verification.
-  - **Storage**: Storage bucket (`uploads`) with public read, authenticated upload, 10MB size limit, and image MIME type restrictions.
-- **Shared Packages**:
-  - `packages/shared-types`: Common interfaces, enums, and domain definitions shared across the monorepo.
-  - `packages/validation`: Zod validation schemas for forms and API contracts.
-
----
-
-## Key Features
-
-1. **Emergency Rescue Operations (SOS)**
-   - Real-time incident reporting with GPS reverse geocoding and image attachments.
-   - Interactive Leaflet live map showing nearby rescues and priority color tags.
-   - Dispatch system for assigning volunteers and logging chronological timeline events.
-2. **Adoption Center & Animal Surrenders**
-   - Listings directory with health status, medical history, age estimates, and vaccination records.
-   - Citizen animal surrender request submission with intake review pipeline.
-   - Comprehensive multi-step adoption application submission and staff review screening.
-3. **Lost & Found Network**
-   - Community bulletin board for missing and found animals with location coordinates.
-   - Interactive comment and update threads for coordinating reunions.
-4. **Role-Based Access Control (RBAC)**
-   - 6 distinct roles: `CITIZEN`, `VOLUNTEER`, `NGO`, `SHELTER`, `VET`, and `ADMIN`.
-   - Hardened with database-level triggers and RLS against unauthorized privilege escalation.
-
----
-
-## Visual Showcase & Core Modules
-
-AniResQ is built around 4 map-driven, interactive workflows for citizens, field responders, and shelter personnel:
-
-### 1. Interactive Emergency SOS Map & Incident Triage
-
-![Emergency SOS Incident Map Preview](docs/assets/sos-map-preview.svg)
-*Preview / UI Illustration: Real-time Emergency SOS Command Map & Incident Dispatch Queue*
-
-- **Live Spatial Map**: Powered by React-Leaflet, displaying open rescue incidents color-coded by severity (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`).
-- **Privacy-Preserving Public Markers**: Public endpoints obfuscate GPS coordinates to ~1.1 km precision, protecting citizens from harassment while mobilizing local help.
-- **Incident Dispatch Timeline**: Volunteers and NGOs accept assignments, log chronological triage updates, and coordinate veterinary transfers.
-
-### 2. Shelter Intake & Adoption Management Queue
-
-![Shelter Operations and Intake Queue Preview](docs/assets/shelter-queue-preview.svg)
-*Preview / UI Illustration: Shelter Intake Pipeline and Multi-Step Adoption Application Screening*
-
-- **Intake Pipeline**: Citizens surrender animals into the system (`NOT_READY` state). Shelters review, atomically claim, and transition animals to `AVAILABLE`.
-- **Staff Review Queue**: Dedicated shelter dashboard queue using PostgREST inner joins (`animals!inner(shelter_id)`) to review adoption applicants, approve/reject screenings, and notify applicants in near real-time (5s polling queue).
-- **Role-Gated Clinical Updates**: Registered `VET` personnel can update clinical medical fields (`healthStatus`, `vaccinations`, `isNeutered`, and `specialNeeds`) on any animal without administrative shelter ownership blocks.
-
-### 3. Geofenced Responder Alerting (Haversine & PostGIS)
-- **Private Volunteer Base Coordinates**: Responders can set their dispatch base and service radius (5–50 km) securely in their profile.
-- **Database Distance RPC**: A `SECURITY DEFINER` Haversine RPC calculates great-circle distance server-side. Coordinates are never exposed to clients or unauthenticated callers.
-- **Batched Dispatch**: When high-priority emergencies occur, the backend notifies nearby volunteers in a single batch notification.
-
-### 4. Community Lost & Found Bulletin
-- **Public Community Board**: Neighborhood missing pet alerts with last-seen markers, clear privacy disclosures, and contact details.
-- **Direct Sighting Threads**: Chronological community sightings and comment threads facilitating rapid reunions.
-
----
-
-## Type Safety & Schema Synchronization (FastAPI to TypeScript)
-
-To prevent contract drift between backend Pydantic v2 schemas and frontend forms/services, AniResQ provides automated OpenAPI schema extraction and TypeScript definition generation, enforced via CI:
-
-```bash
-# 1. Export FastAPI OpenAPI JSON spec and generate client TypeScript interfaces
-pnpm run generate:openapi
-# - Extracts OpenAPI spec to packages/shared-types/openapi.json (with fallback env vars)
-# - Runs openapi-typescript to produce packages/shared-types/src/api.d.ts
-
-# 2. CI Contract Enforcement
-# The contract-ci GitHub Actions job regenerates the spec and runs:
-# git diff --exit-code packages/shared-types/openapi.json packages/shared-types/src/api.d.ts
-# Ensuring pull requests fail if API schema modifications drift from committed types.
-
-# 3. Hybrid TypeScript/JavaScript frontend
-# apps/web is configured with tsconfig.json for incremental TypeScript adoption:
-# - Strict compile-time validation (strict: true, noUnusedLocals: true) on typed contract boundaries, test suites, and new .ts/.tsx modules
-# - allowJs: true with checkJs: false keeps existing legacy JS/JSX components functional during migration
-# - Enforced via `tsc --noEmit` in CI to ensure shared contracts and TypeScript definitions never break
+```text
+AniResQ/
+├── apps/
+│   ├── api/                           # FastAPI REST backend service (Python 3.10+ / Uvicorn ASGI)
+│   │   ├── routers/                   # Modular REST route handlers
+│   │   │   ├── adoptions.py           # Adoption applications & shelter screening workflow
+│   │   │   ├── animals.py             # Adoptable directory, citizen surrender & vet medical updates
+│   │   │   ├── appointments.py        # Veterinary clinic directory & appointment booking engine
+│   │   │   ├── audit.py               # Append-only security & administrative audit logging
+│   │   │   ├── lostfound.py           # Lost & found pet board and threaded sighting replies
+│   │   │   ├── notifications.py       # Targeted & bulk in-app notification inbox
+│   │   │   ├── reports.py             # Community content moderation & abuse flagging
+│   │   │   ├── rescues.py             # SOS emergency reporting, dispatch & immutable timelines
+│   │   │   ├── settings.py            # Hot-reconfigurable system settings
+│   │   │   └── users.py               # Profiles, role clearance requests, RBAC & admin registry
+│   │   ├── tests/                     # Automated pytest security, contract & regression suite
+│   │   ├── auth.py                    # Local JWT/JWKS verification & TTL profile cache
+│   │   ├── config_validator.py        # Fail-closed production environment validator
+│   │   ├── errors.py                  # Structured error mapping & HTTP exceptions
+│   │   ├── logging_config.py          # Request-ID correlated JSON logging
+│   │   ├── main.py                    # FastAPI initialization, CORS, security headers & middleware
+│   │   ├── metrics.py                 # Prometheus-style request metrics middleware
+│   │   ├── rate_limiter.py            # Tiered sliding-window rate limiter (Redis Lua + memory fallback)
+│   │   ├── seed_users.py              # Secure Supabase Auth & initial admin/demo seeder
+│   │   ├── sentry.py                  # Optional Sentry error observability integration
+│   │   ├── supabase_config.py         # Supabase service-role client initialization
+│   │   └── validators.py              # Storage URL & media validation helpers
+│   │
+│   └── web/                           # React 18 Single-Page Application (Vite)
+│       ├── src/
+│       │   ├── components/            # Radix UI primitives, Leaflet map, NotificationBell, Dashboards
+│       │   ├── config/                # Supabase client initialization
+│       │   ├── hooks/                 # useAuth, useGeolocation, useImageUpload, useNotifications, polling
+│       │   ├── lib/                   # Axios API client, JWT interceptors, queryClient, utils
+│       │   ├── pages/                 # Route views (Home, Rescue, Animals, Vets, LostFound, Admin, etc.)
+│       │   ├── services/              # API abstraction layer per domain module
+│       │   └── store/                 # Zustand client authentication state
+│       └── vite.config.js             # Vite server & /api proxy to http://127.0.0.1:8000
+│
+├── packages/
+│   ├── shared-types/                  # Generated OpenAPI schema, api.d.ts & shared domain enums
+│   └── validation/                    # Shared Zod schemas for forms and API contracts
+│
+├── supabase/
+│   ├── migrations/                    # Versioned PostgreSQL migrations (schema, RLS, triggers, RPCs)
+│   ├── ci/                            # Disposable-DB migration & RLS verification scripts
+│   └── ops/                           # Live database audit queries
+│
+├── scripts/                           # OpenAPI generation, link checkers & academic PDF generator
+├── docs/                              # Pilot plan, privacy notes, deployment & ops runbooks
+├── package.json                       # Monorepo root scripts
+├── pnpm-workspace.yaml                # Workspace definition
+└── turbo.json                         # Turborepo task pipeline
 ```
 
 ---
 
-## Geospatial & Real-time Scaling Roadmap
+## Core Modules & Capabilities
 
-- **PostGIS Spatial Engine**: For high-volume spatial scaling, the database schema is architected to transition from Haversine trigonometric queries to native PostGIS geometry/geography indexing:
-  ```sql
-  CREATE EXTENSION IF NOT EXISTS postgis;
-  CREATE INDEX idx_users_location_gist ON public.users USING GIST (
-    ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography
-  );
-  ```
-- **Supabase Realtime SOS Channels**: Enables instant push dispatch to active volunteer dashboards over WebSocket subscriptions without polling:
-  ```javascript
-  const channel = supabase.channel('realtime:rescues')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'rescues' }, (payload) => {
-      // Instantly pin new emergency marker to Leaflet map
-    })
-    .subscribe();
-  ```
+### 1. Emergency Rescue Operations (SOS)
+- **Distress Reporting (`/report-rescue`)**: Citizens report injured or stray animals with HTML5 GPS reverse geocoding, severity classification (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), species tags, and photo uploads.
+- **Interactive Command Map (`/rescue`)**: React-Leaflet live map displaying severity-coded pins and cluster/list views.
+- **Privacy-Preserving Public Markers (`GET /api/rescues/public`)**: Obfuscates raw coordinates by rounding to 2 decimal places (~1.1 km precision) and strips reporter PII, street addresses, and photos.
+- **Haversine Geofenced Responder Dispatch**: PostgreSQL `SECURITY DEFINER` RPC `get_nearby_responders` computes great-circle distance over Earth's spherical radius ($R = 6371\text{ km}$) to alert active `VOLUNTEER` and `NGO` responders within their configured service radius (5–50 km, capped by `maxBroadcastCeilingKm`).
+- **Immutable Rescue Timeline (`rescue_timeline`)**: Every status transition (`PENDING` → `DISPATCHED` → `IN_PROGRESS` → `RESOLVED` / `CANCELLED`) logs a timestamped event attributed strictly to the JWT-verified actor.
+
+### 2. Veterinary Booking Engine & Clinical Consultation Center
+- **Accredited Veterinarian Directory (`/vets` & `GET /api/appointments/vets`)**: Publicly searchable directory of verified `VET` practitioners. When user GPS coordinates are supplied, clinics are ranked by **Haversine geodesic proximity**.
+- **Slot Collision Guard (`uq_vet_active_slot`)**: A PostgreSQL partial unique index on `(vet_id, appointment_date, appointment_time)` for active states (`REQUESTED`, `CONFIRMED`) prevents double-booking the same veterinarian, returning `409 Conflict` on contention.
+- **Consultation Categories**: Supports `ROUTINE_CHECKUP`, `RESCUE_EMERGENCY`, `VACCINATION`, `SURGERY`, and `FOLLOW_UP`, optionally linked to an `animal_id` or `rescue_id`.
+- **Clinician Workspace (`VetDashboard.jsx`)**: Accredited veterinarians see live KPI metrics (*Total Patients*, *Pending Review*, *Confirmed Slots*, *Treatments Cleared*), confirm or decline slots, and complete examinations with official diagnoses, prescriptions, and clinical notes.
+- **Automated Animal Health Cascading**: Completing an appointment linked to an animal automatically updates its profile (`health_status = 'RECOVERING'`) and appends clinical assessment notes.
+- **Citizen Appointment Tracking**: Citizens view booked consultations, slot statuses, diagnoses, and prescriptions directly from their dashboard.
+
+### 3. Adoption Center & Citizen Surrender Pipeline
+- **Adoption Directory (`/animals`, `/animals/:id`)**: Filterable catalog of animals (`DOG`, `CAT`, `BIRD`, `RABBIT`, `OTHER`) showing age, gender, medical status, vaccinations, neuter status, and special care needs.
+- **Citizen Surrender Pipeline (`/surrender`)**: Citizens surrendering animals create records initialized in `NOT_READY` state, sequestered from public browsing until verified and claimed by shelter staff (`POST /api/animals/{id}/claim`).
+- **Multi-Step Adoption Screening (`/adoption/:animalId`, `/my-applications`)**: Prospective adopters submit housing environment (`APARTMENT`, `HOUSE`, `FARM`, `OTHER`), yard access, household/children details, work schedule, and prior pet experience.
+- **Optimistic Concurrency & Auto-Adoption**: Shelter/NGO reviewers update statuses (`SUBMITTED` → `UNDER_REVIEW` → `APPROVED` / `REJECTED`) using conditional state checks (`409 Conflict` on concurrent edits); `APPROVED` applications automatically transition the animal to `ADOPTED`.
+
+### 4. Lost & Found Network
+- **Community Board (`/lost-found`)**: Categorized `LOST` and `FOUND` pet alerts with last-seen coordinates, dates, breed/coat details, and photos.
+- **Threaded Sighting Replies**: Authenticated community members post sightings and updates directly on active cases.
+- **Anti-Scraping Contact Protection**: Reporter phone numbers and emails are redacted for unauthenticated visitors.
+- **Resolution Gamification**: Citizens earn dashboard achievement cards when reported rescues or lost/found cases are resolved.
+
+### 5. Role Clearance Workflow, Operator Registry & Notification Bar
+AniResQ enforces a **6-role RBAC hierarchy**: `CITIZEN`, `VOLUNTEER`, `NGO`, `SHELTER`, `VET`, and `ADMIN`.
+- **Standard Citizen Signup & Clearance Requests**: All new signups start as `CITIZEN` via the PostgreSQL `handle_new_user()` trigger. To obtain elevated clearance (`SHELTER`, `VOLUNTEER`, `NGO`, `VET`), users submit a verification request from **Profile (`/profile`)** via `POST /api/users/request-clearance` with document type, last 4 ID/license characters, and private ID document upload (`id-verification` bucket).
+- **Schema-Resilient ID Minimization**: Full ID numbers are never persisted or returned (`idCardNumber: null` in all responses); only `idCardLast4` is exposed to Administrators, with automatic `42703` fallback compatibility if `id_card_last4` is not yet migrated on remote databases.
+- **Admin Notification Bar (`NotificationBell` & `NotificationPanel`)**:
+  - Submitting a clearance request immediately dispatches a `ROLE_REQUEST` notification to **all `ADMIN` accounts**.
+  - Visible on both desktop and mobile navigation bars, polling every 10 seconds with instant cache invalidation on read actions.
+  - Clicking a `ROLE_REQUEST` notification marks it as read and navigates straight to **Operator Registry (`/dashboard/users?pending=true`)**.
+- **Operator Registry (`/dashboard/users`, `/admin/operator-registry`)**:
+  - Auto-polls every 15 seconds, surfaces a prominent **Pending Role Clearance Requests** alert banner, supports `?pending=true` filtering, and provides 1-click **Approve (`✓`)** and **Decline (`✗`)** actions backed by transactional RPCs (`admin_update_user_role`, `admin_decline_role_request`), automatic private ID document purge upon decision, audit logging, and user notification (`ROLE_UPDATE`).
+
+### 6. Governance, Auditability & Moderation
+- **Append-Only Audit Logs (`/admin/audit-logs`, `/api/audit`)**: Immutable audit trail recording role grants/declines, account disable/enable actions, and administrative mutations.
+- **Dynamic System Settings (`/dashboard/settings`, `/api/settings`)**: Hot-reconfigurable operational settings (such as `maxBroadcastCeilingKm`).
+- **Content Moderation (`/admin/reports`, `/api/reports`)**: Community flagging workflow for spam, fake SOS reports, or abusive content with admin resolution controls.
+
+---
+
+## Visual Showcase
+
+### 1. Interactive Emergency SOS Map & Incident Triage
+![Emergency SOS Incident Map Preview](docs/assets/sos-map-preview.svg)
+
+### 2. Shelter Operations & Adoption Screening Queue
+![Shelter Operations and Intake Queue Preview](docs/assets/shelter-queue-preview.svg)
+
+---
+
+## Frontend Routes & Backend API Surface
+
+| Area | Frontend Route(s) | Backend API Prefix |
+| :--- | :--- | :--- |
+| **Public & Landing** | `/`, `/safety`, `/privacy`, `/terms`, `/contact`, `/donate` | `/health`, `/ready`, `/metrics` |
+| **Rescue Operations** | `/rescue`, `/rescue/:id`, `/report-rescue` | `/api/rescues` |
+| **Veterinary Booking** | `/vets`, `/dashboard` (Vet & Citizen hubs) | `/api/appointments`, `/api/appointments/vets` |
+| **Animals & Adoptions** | `/animals`, `/animals/:id`, `/adoption/:animalId`, `/surrender`, `/my-applications` | `/api/animals`, `/api/adoptions` |
+| **Lost & Found** | `/lost-found` | `/api/lostfound` |
+| **Auth, Profile & Clearance** | `/login`, `/register`, `/profile` | `/api/users`, `/api/users/request-clearance` |
+| **Notifications** | Header Bell (`Navbar` & `DashboardLayout`) | `/api/notifications` |
+| **Admin Governance** | `/dashboard/users`, `/dashboard/settings`, `/admin/audit-logs`, `/admin/reports` | `/api/users`, `/api/settings`, `/api/audit`, `/api/reports` |
+
+---
+
+## Type Safety & OpenAPI Contract Sync
+
+To keep FastAPI Pydantic v2 schemas synchronized with TypeScript frontend contracts:
+
+```bash
+# Export FastAPI OpenAPI spec to packages/shared-types/openapi.json
+# and regenerate packages/shared-types/src/api.d.ts
+pnpm run generate:openapi
+```
+
+CI checks `git diff --exit-code packages/shared-types/openapi.json packages/shared-types/src/api.d.ts` and runs `pnpm --filter @aniresq/web exec tsc --noEmit`.
 
 ---
 
 ## Prerequisites
 
-- **Node.js**: 18.0.0 or higher
-- **pnpm**: 9.0.0 or higher
-- **Python**: 3.10 or higher
-- **Supabase Account**: A free project hosted on [supabase.com](https://supabase.com) (or a local Supabase CLI instance).
+- **Node.js**: `18.0.0+` (CI uses Node 20)
+- **pnpm**: `9.0.0+`
+- **Python**: `3.10+`
+- **Database**: **Cloud Supabase** project (`supabase.com`) — *or* **Local Supabase** stack via Docker + Supabase CLI (`supabase start`)
+
+> **Note on Plain PostgreSQL vs. Supabase:** The application communicates with Supabase PostgREST, GoTrue Auth, and Storage HTTP APIs and uses `auth`/`storage` schemas. For local database development, use `supabase start` (Docker) rather than standalone PostgreSQL. Standalone PostgreSQL is used only for CI migration/RLS checks via `supabase/ci/run_db_checks.sh`.
 
 ---
 
@@ -143,201 +180,128 @@ git clone https://github.com/Judson1214/AniResQ.git
 cd AniResQ
 ```
 
-### 2. Supabase Setup
+### 2. Supabase Database & Storage Setup
 
-1. Log in to [supabase.com](https://supabase.com) and create a new project.
-2. Navigate to the **SQL Editor** in the Supabase dashboard.
-3. Open and run the complete database initialization script:
-   - [`supabase/migrations/20261031000000_init_aniresq_schema.sql`](./supabase/migrations/20261031000000_init_aniresq_schema.sql)
-   - Followed by incremental security fixes: [`supabase/migrations/20261103000000_security_fixes.sql`](./supabase/migrations/20261103000000_security_fixes.sql)
-   - Rescue RLS lockdown: [`supabase/migrations/20261122000000_restrict_rescue_reads.sql`](./supabase/migrations/20261122000000_restrict_rescue_reads.sql)
-   - Animal direct reads lockdown: [`supabase/migrations/20261122010000_restrict_animals_direct_reads.sql`](./supabase/migrations/20261122010000_restrict_animals_direct_reads.sql)
-   - Direct mutations lockdown: [`supabase/migrations/20261122020000_revoke_direct_table_mutations.sql`](./supabase/migrations/20261122020000_revoke_direct_table_mutations.sql)
-   *(Note: This creates all enums, tables, triggers, helper functions, indexes, and RLS policies).*
-4. Configure the database setting for the avatar validation trigger:
+1. Create a project on [supabase.com](https://supabase.com) (or run `supabase start` locally).
+2. In the **Supabase SQL Editor**, apply all migration scripts in chronological order from [`supabase/migrations/`](./supabase/migrations), starting with:
+   - `20261031000000_init_aniresq_schema.sql` (base tables, enums, triggers, RLS, `uploads` bucket)
+   - Security, RBAC, audit, ID verification, settings, content moderation, and `20261130183000_create_veterinary_appointments.sql` (veterinary booking table, slot collision index, and RLS)
+3. Configure the database setting for the avatar validation trigger:
    ```sql
    ALTER DATABASE postgres SET app.settings.supabase_url = 'https://<your-project-id>.supabase.co';
    ```
-   *(Note: The avatar upload trigger fails closed with a clear exception if this setting is omitted).*
-5. Navigate to **Storage** in the Supabase dashboard:
-   - Verify that the `uploads` bucket exists and is set to **Public** (the migration script provisions this automatically with 10MB size limits, scoped user folder `{auth.uid()}/...` policies, and image MIME restrictions).
-6. From **Project Settings -> API**, copy your **Project URL**, **anon public key**, and **service_role secret key**.
+4. Verify in **Storage** that the `uploads` (public read, 10 MB, image MIME limits) and `id-verification` (private bucket) buckets are provisioned.
+5. Copy **Project URL**, **anon public key**, and **service_role secret key** from **Project Settings → API**.
 
 ### 3. Environment Configuration
 
-#### Backend Environment (`apps/api/.env`)
-Copy the backend template:
+#### Backend (`apps/api/.env`)
 ```bash
 cp apps/api/.env.example apps/api/.env
 ```
-Fill in your Supabase credentials:
 ```env
 SUPABASE_URL=https://<your-project-id>.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=<your-service-role-secret-key>
+SUPABASE_JWT_SECRET=<your-jwt-secret>
 CORS_ORIGINS=http://localhost:3000,http://localhost:5173
-
-# Rate limiting proxy configuration:
 TRUST_PROXY_HEADERS=false
 RATE_LIMIT_PER_MINUTE=120
 ```
 
 > [!CAUTION]
-> The `SUPABASE_SERVICE_ROLE_KEY` bypasses all Row Level Security. Never expose it in client code or commit `.env` files to git.
+> `SUPABASE_SERVICE_ROLE_KEY` bypasses Row Level Security. Never expose it in client code or commit `.env` files.
 
-#### Frontend Environment (`apps/web/.env`)
-Copy the frontend template:
+#### Frontend (`apps/web/.env`)
 ```bash
 cp apps/web/.env.example apps/web/.env
 ```
-Fill in your public Supabase credentials:
 ```env
 VITE_SUPABASE_URL=https://<your-project-id>.supabase.co
 VITE_SUPABASE_ANON_KEY=<your-anon-public-key>
 ```
 
----
-
-### 4. Backend Setup & Run
-
-Navigate to `apps/api` and set up the Python virtual environment:
+### 4. Run Backend (`apps/api`)
 
 ```bash
 cd apps/api
-
-# Create virtual environment
 python -m venv venv
 
-# Activate virtual environment
-# Windows (PowerShell):
+# Activate venv (Windows PowerShell):
 venv\Scripts\Activate.ps1
-# Windows (Command Prompt):
-venv\Scripts\activate.bat
-# Linux/macOS:
-source venv/bin/activate
+# Or Linux/macOS:
+# source venv/bin/activate
 
-# Install required dependencies
 pip install -r requirements.txt
 
-# (Optional) Seed initial administrator and demo citizen accounts:
+# Optional: Seed initial admin & demo accounts
 python seed_users.py --admin-password "YourSecureAdminPassword123!"
 
-# Start the FastAPI development server
+# Start FastAPI ASGI server
 uvicorn main:app --reload --port 8000
 ```
 
-The interactive OpenAPI (Swagger) documentation is available at: **`http://127.0.0.1:8000/docs`**
+Interactive Swagger API docs: **`http://127.0.0.1:8000/docs`**
 
----
-
-### 5. Frontend Setup & Run
+### 5. Run Frontend (`apps/web`)
 
 From the repository root:
 
 ```bash
-# Install all workspace dependencies
 pnpm install
-
-# Start Vite development server
 pnpm --filter @aniresq/web dev
 ```
 
-The application will be live at: **`http://localhost:5173`**  
-*(Vite proxies `/api` calls directly to `http://127.0.0.1:8000`).*
+Application URL: **`http://localhost:5173`** *(Vite proxies `/api/*` requests to `http://127.0.0.1:8000`)*.
+
+### 6. Optional: Share Publicly via ngrok
+
+```bash
+ngrok config add-authtoken <YOUR_NGROK_AUTHTOKEN>
+ngrok http 5173
+```
+*(Vite dev server in `apps/web/vite.config.js` is configured with `host: true` and `allowedHosts: true` for LAN and ngrok testing.)*
 
 ---
 
-## Running Tests
+## Running Tests & Quality Checks
 
-### Backend Automated Test Suite
-AniResQ includes automated pytest security and RBAC tests:
-
-```bash
-# Linux / macOS:
-PYTHONPATH=apps/api pytest apps/api/tests/
-
-# Windows (PowerShell):
+### Backend (`pytest` & `ruff`)
+```powershell
+# Windows PowerShell
 $env:PYTHONPATH="apps/api"; apps\api\venv\Scripts\pytest apps/api/tests/
 
-# Windows (Command Prompt):
-set PYTHONPATH=apps/api && pytest apps/api/tests/
+# Linting
+apps\api\venv\Scripts\ruff check apps/api --config apps/api/ruff.toml
 ```
 
-### Frontend Automated Test Suite
+### Frontend (`vitest`, `eslint`, `tsc`, `vite build`)
 ```bash
 pnpm --filter @aniresq/web test
-```
-
-### Frontend Linting & Production Build
-```bash
-# Run ESLint
 pnpm --filter @aniresq/web lint
-
-# Verify type resolution and compile frontend assets
+pnpm --filter @aniresq/web exec tsc --noEmit
 pnpm --filter @aniresq/web build
 ```
 
----
-
-## Rate Limiting & Deployment Notes
-
-The API enforces a sliding-window in-memory rate limiter per client IP:
-- **Default IP Keying (`TRUST_PROXY_HEADERS=false`)**:
-  - By default, the rate limiter keys directly on the TCP socket IP (`request.client.host`). Spoofed `X-Forwarded-For` headers from clients are completely ignored.
-- **Behind Reverse Proxies (`TRUST_PROXY_HEADERS=true`)**:
-  - Set `TRUST_PROXY_HEADERS=true` in `apps/api/.env` **only** if your backend runs behind a trusted reverse proxy (e.g. Nginx, Cloudflare, Traefik, AWS ALB, Render) that strips and overwrites `X-Forwarded-For`.
-  - Without this flag behind a proxy, all client requests will share the single reverse proxy IP bucket.
-- **Process Worker Scaling**:
-  - The rate limiter operates in-memory per process. Running multiple Uvicorn workers (`--workers N`) multiplies effective throughput across worker processes. For distributed deployments across multiple VM nodes, consider backing the sliding window with Redis.
-- **Tiered Endpoint Limits (per minute)**:
-  - `POST /api/animals/surrender`: **10 req/min** (slow spam prevention)
-  - `POST /api/rescues` & `POST /api/lostfound`: **15 req/min**
-  - General mutations (`POST`, `PATCH`, `DELETE`): **40 req/min**
-  - Read queries: **120 req/min** (configurable via `RATE_LIMIT_PER_MINUTE`)
-- **Memory Safety**:
-  - Idle keys with no active timestamps are evicted periodically to prevent memory leaks from high volumes of unique IP addresses.
+### Disposable Database CI Checks
+```bash
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/aniresq_ci bash supabase/ci/run_db_checks.sh
+```
 
 ---
 
-## Security Model & RBAC
+## Rate Limiting & Security Hardening
 
-1. **Role Escalation Protection**:
-   - The PostgreSQL `handle_new_user()` trigger automatically enforces `role = 'CITIZEN'::user_role` for all new signups, capturing any requested role in `requested_role` for administrator review. Requests for the `ADMIN` role via signup metadata are automatically rejected and sanitized.
-   - The `protect_user_fields_update()` trigger rejects any role change, email change, or ID tampering unless executed by an authenticated administrator or the backend `service_role`.
-   - Admin-only role management endpoint `PATCH /api/users/{uid}/role` provides secure role transitions with safeguards against demoting the sole administrator.
-   - Role updates are audited to `public.audit_logs` (restricted strictly to `service_role` insertion to prevent forgery).
-2. **Rescue & Animal Authorization**:
-   - The `protect_rescue_update()` trigger ensures non-staff reporters cannot forge responder assignments or arbitrary status transitions, and freezes incident details once responders are dispatched.
-   - **PostgreSQL Row Level Security (`public.rescues` & `public.rescue_timeline`)**: Direct Supabase reads are locked down via RLS policy `Rescues readable by reporter, assignee or staff`. Anonymous SELECT permissions are revoked from `anon` on both tables.
-   - **Privacy & Coordinates Rounding**: The public endpoint `GET /api/rescues/public` intentionally rounds GPS coordinates to 2 decimal places (~1.1 km precision) and omits exact street addresses, incident descriptions, photos, and reporter identities to protect citizen privacy and prevent harassment or poaching. Do not increase coordinate precision on this endpoint.
-   - Animal surrenders start as `NOT_READY` pending shelter review and are visible only to staff and the surrenderer. Shelters claim intake animals via atomic `POST /api/animals/{id}/claim`.
-3. **PII Isolation & User Access Control**:
-   - **PostgreSQL Row Level Security (`public.users`)**: Policy enforces `auth.uid() = id OR public.is_admin() OR auth.role() = 'service_role'`. Regular users, VETs, NGOs, and shelters querying Supabase directly with client keys cannot view other users' records.
-   - **Scoped Contact Details on Profile Endpoint**: `GET /api/users/{uid}` strictly redacts user contact information (`email`, `phoneNumber`, `address`) unless:
-     - The requester is an administrator (`ADMIN`)
-     - The requester is viewing their own profile
-     - The requester is staff (`NGO`, `SHELTER`, `VOLUNTEER`) with an active case with the user (e.g., active adoption application for their animals, animal surrender, or assigned rescue dispatch).
-   - `GET /api/users` (list users directory) forbids `VET` and non-staff (`403 Forbidden`), and redacts emails and phone numbers unless requested by an administrator.
-4. **Backend Route Guarding & Media Validation**:
-   - All mutating API endpoints require valid Bearer JWT tokens via `Depends(get_current_user)`.
-   - Storage uploads are restricted to `{auth.uid()}/...` paths via storage RLS policies.
-   - Photo and avatar uploads are verified against the official project storage bucket prefix; database triggers fail closed if the project URL setting is unconfigured.
+- **Sliding-Window Rate Limiter (`apps/api/rate_limiter.py`)**: Uses an atomic Redis Sorted Set (`ZSET`) Lua script when `REDIS_URL` is configured, with automatic per-process in-memory sliding-window fallback (fail-closed for sensitive mutations, fail-open for reads).
+- **Tiered Limits**:
+  - `POST /api/animals/surrender`: `10 req/min`
+  - `POST /api/users/request-clearance` & `DELETE /api/users/request-clearance`: `10 req/min` per user
+  - `POST /api/rescues` & `POST /api/lostfound`: `15 req/min`
+  - General mutations (`POST`, `PATCH`, `DELETE`): `40 req/min`
+  - Read queries: `120 req/min` (configurable via `RATE_LIMIT_PER_MINUTE`)
+- **Security Controls**: Local JWT/JWKS verification with 10s clock-skew leeway, database triggers (`handle_new_user`, `protect_user_fields_update`, `protect_rescue_update`), RLS across all tables, PII redaction, CORS origin allowlisting, and 10 MB request/upload caps.
 
 ---
 
 ## License
 
-This project is licensed under the MIT License.
-
-## Database checks
-
-`supabase/ci/run_db_checks.sh` applies every migration, in order, to an empty Postgres and then runs
-`supabase/ci/verify.sql`, which impersonates `anon`, `authenticated` and `service_role` and asserts
-what each can read or change (rescues, animals, adoptions, storage, role escalation, audit log, avatar URLs).
-CI runs it as the `db-ci` job. To run it locally against a **disposable** database:
-
-```bash
-DATABASE_URL=postgres://postgres:postgres@localhost:5432/aniresq_ci bash supabase/ci/run_db_checks.sh
-```
-
-`supabase/ci/00_supabase_stub.sql` fakes the Supabase `auth`/`storage` objects and roles. Never run it
-against a real Supabase project. When you add a table or policy, add a matching check to `verify.sql`.
+This project is licensed under the MIT License — see [LICENSE](LICENSE).

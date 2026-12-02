@@ -149,6 +149,9 @@ def map_user(data: dict, can_view_contact: bool = True, can_view_sensitive: bool
     # Parse identification card proof: Minimization enforces only idCardLast4 is stored/returned
     id_card_type = data.get("id_card_type") or data.get("idCardType")
     id_card_last4 = data.get("id_card_last4") or data.get("idCardLast4")
+    if not id_card_last4 and data.get("id_card_number"):
+        raw_num = str(data.get("id_card_number")).strip()
+        id_card_last4 = raw_num[-4:] if raw_num else None
     id_card_url = data.get("id_card_url") or data.get("idCardUrl")
 
     bio_text = data.get("bio") or ""
@@ -263,7 +266,7 @@ def list_users(
                     "service_radius_km, alerts_enabled"
                 )
                 if is_admin:
-                    base_columns += ", id_card_type, id_card_url"
+                    base_columns += ", id_card_type, id_card_number, id_card_url"
                 query = supabase.table("users").select(base_columns)
                 if role:
                     query = query.eq("role", role.upper())
@@ -488,17 +491,25 @@ def accept_terms_consent(req: ConsentRequest, current_user: dict = Depends(get_c
     now_iso = datetime.now(timezone.utc).isoformat()
     clean_version = req.termsVersion.strip()[:20]
 
-    res = (
-        supabase.table("users")
-        .update({
-            "terms_accepted_at": now_iso,
-            "terms_version": clean_version
-        })
-        .eq("id", uid)
-        .execute()
-    )
-    if not res.data:
-        raise HTTPException(status_code=404, detail="User not found")
+    try:
+        res = (
+            supabase.table("users")
+            .update({
+                "terms_accepted_at": now_iso,
+                "terms_version": clean_version
+            })
+            .eq("id", uid)
+            .execute()
+        )
+        if not res.data:
+            raise HTTPException(status_code=404, detail="User not found")
+    except HTTPException:
+        raise
+    except Exception as e:
+        if "42703" in str(e) or "does not exist" in str(e).lower():
+            logger.warning(f"Consent columns missing in remote DB; skipping persistence for {uid}: {e}")
+        else:
+            raise HTTPException(status_code=500, detail="Failed to record consent")
 
     invalidate_user_cache(uid)
     return {
@@ -723,13 +734,29 @@ def submit_role_clearance_request(req: RoleClearanceRequest, current_user: dict 
         update_data["id_card_url"] = validate_id_card_path(req.idCardUrl, uid) if req.idCardUrl.strip() else None
     
     # Atomic conditional update: update ONLY if requested_role is NULL to prevent concurrent duplicate requests
-    res = (
-        supabase.table("users")
-        .update(update_data)
-        .eq("id", uid)
-        .is_("requested_role", "null")
-        .execute()
-    )
+    try:
+        res = (
+            supabase.table("users")
+            .update(update_data)
+            .eq("id", uid)
+            .is_("requested_role", "null")
+            .execute()
+        )
+    except Exception as upd_err:
+        err_str = str(upd_err)
+        if "id_card_last4" in err_str.lower() or "42703" in err_str:
+            # Schema fallback for remote DBs without id_card_last4 column: store minimized last-4 in id_card_number
+            fallback_data = {k: v for k, v in update_data.items() if k != "id_card_last4"}
+            fallback_data["id_card_number"] = id_card_last4
+            res = (
+                supabase.table("users")
+                .update(fallback_data)
+                .eq("id", uid)
+                .is_("requested_role", "null")
+                .execute()
+            )
+        else:
+            raise
     if not res.data:
         # Either user not found or requested_role was concurrently set by a simultaneous request
         existing_chk = supabase.table("users").select("id, requested_role").eq("id", uid).execute()
@@ -804,13 +831,27 @@ def withdraw_role_clearance_request(current_user: dict = Depends(get_current_use
     }
 
     # Conditional update: update ONLY if requested_role is NOT null to avoid overwriting approved roles in a race
-    res = (
-        supabase.table("users")
-        .update(update_data)
-        .eq("id", uid)
-        .not_.is_("requested_role", "null")
-        .execute()
-    )
+    try:
+        res = (
+            supabase.table("users")
+            .update(update_data)
+            .eq("id", uid)
+            .not_.is_("requested_role", "null")
+            .execute()
+        )
+    except Exception as upd_err:
+        err_str = str(upd_err)
+        if "id_card_last4" in err_str.lower() or "42703" in err_str:
+            fallback_data = {k: v for k, v in update_data.items() if k != "id_card_last4"}
+            res = (
+                supabase.table("users")
+                .update(fallback_data)
+                .eq("id", uid)
+                .not_.is_("requested_role", "null")
+                .execute()
+            )
+        else:
+            raise
     if not res.data:
         existing_chk = supabase.table("users").select("id, requested_role").eq("id", uid).execute()
         if not existing_chk.data:

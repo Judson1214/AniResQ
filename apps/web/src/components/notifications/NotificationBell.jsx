@@ -31,7 +31,7 @@ const NotificationBell = ({ buttonClassName = "relative p-2 text-gray-600 hover:
           </span>}
       </button>
 
-      {isOpen && <NotificationPanel />}
+      {isOpen && <NotificationPanel onClose={() => setIsOpen(false)} />}
     </div>;
 };
 export {

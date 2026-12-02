@@ -50,8 +50,8 @@ describe('Role Dashboards Component Suite', () => {
 
   it('VetDashboard renders examination metrics', () => {
     render(<VetDashboard />, { wrapper: createWrapper() });
-    expect(screen.getByText('Examinations')).toBeInTheDocument();
-    expect(screen.getByText('Pending Medical Reviews')).toBeInTheDocument();
+    expect(screen.getByText('Total Patients')).toBeInTheDocument();
+    expect(screen.getByText('Clinic Consultation Schedule')).toBeInTheDocument();
   });
 
   it('VolunteerDashboard renders active missions and completed rescues', () => {

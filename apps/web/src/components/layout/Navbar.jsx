@@ -85,7 +85,7 @@ const Navbar = () => {
 
         <div className="flex items-center gap-4">
           {isAuthenticated ? <>
-              <div className="hidden md:flex">
+              <div className="flex">
                 <NotificationBell buttonClassName="relative p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors" iconClassName="w-5 h-5" />
               </div>
 

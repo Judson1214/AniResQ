@@ -23,20 +23,15 @@ import {
   Stethoscope,
   MapPin,
   Phone,
-  Mail,
   Calendar,
-  Clock,
   Compass,
   AlertCircle,
-  CheckCircle2,
   Search,
-  Sparkles,
   ShieldCheck,
-  ChevronRight,
 } from "lucide-react";
 
 export default function VetDirectoryPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();

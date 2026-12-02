@@ -23,7 +23,6 @@ import {
   CheckCircle2,
   XCircle,
   FileText,
-  AlertCircle,
   Activity,
   HeartPulse,
 } from "lucide-react";

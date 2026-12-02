@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,12 +33,13 @@ const ASSIGNABLE_ROLES = ["CITIZEN", "VOLUNTEER", "NGO", "SHELTER", "VET", "ADMI
 export default function OperatorRegistryPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [selectedRole, setSelectedRole] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [targetActionUser, setTargetActionUser] = useState(null);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  const [onlyPending, setOnlyPending] = useState(false);
+  const [onlyPending, setOnlyPending] = useState(() => searchParams.get("pending") === "true");
   const [editingUser, setEditingUser] = useState(null);
   const [targetRole, setTargetRole] = useState("");
   const [adminConfirmText, setAdminConfirmText] = useState("");
@@ -53,6 +55,14 @@ export default function OperatorRegistryPage() {
       limit: PAGE_SIZE + 1,
       offset: page * PAGE_SIZE,
     }),
+    refetchInterval: 15000,
+  });
+
+  const { data: pendingUsersList = [] } = useQuery({
+    queryKey: ["operator-registry-pending-count"],
+    queryFn: () => getUsers({ has_requested_role: true, limit: 100 }),
+    refetchInterval: 15000,
+    enabled: error?.response?.status !== 403,
   });
 
   const hasNextPage = rawUsers.length > PAGE_SIZE;
@@ -62,6 +72,7 @@ export default function OperatorRegistryPage() {
     mutationFn: ({ uid, role }) => updateUserRole(uid, role),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries(["operator-registry-users"]);
+      queryClient.invalidateQueries(["operator-registry-pending-count"]);
       queryClient.invalidateQueries(["admin-users"]);
       setEditingUser(null);
       toast({
@@ -82,6 +93,7 @@ export default function OperatorRegistryPage() {
     mutationFn: (uid) => declineRoleRequest(uid),
     onSuccess: () => {
       queryClient.invalidateQueries(["operator-registry-users"]);
+      queryClient.invalidateQueries(["operator-registry-pending-count"]);
       queryClient.invalidateQueries(["admin-users"]);
       toast({
         title: "Request Declined",
@@ -165,10 +177,21 @@ export default function OperatorRegistryPage() {
     const shelters = users.filter((u) => u.role === "SHELTER" || u.role === "NGO").length;
     const vets = users.filter((u) => u.role === "VET").length;
     const admins = users.filter((u) => u.role === "ADMIN").length;
-    const pending = users.filter((u) => u.requestedRole && u.requestedRole !== u.role).length;
+    const pendingSource = Array.isArray(pendingUsersList) && pendingUsersList.length > 0 ? pendingUsersList : users;
+    const pending = pendingSource.filter((u) => u.requestedRole && u.requestedRole !== u.role).length;
 
     return { total, volunteers, shelters, vets, admins, pending };
-  }, [users]);
+  }, [users, pendingUsersList]);
+
+  const togglePendingFilter = (nextVal) => {
+    setOnlyPending(nextVal);
+    setPage(0);
+    if (nextVal) {
+      setSearchParams({ pending: "true" });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   if (error?.response?.status === 403) {
     return (
@@ -254,6 +277,32 @@ export default function OperatorRegistryPage() {
           </div>
         </div>
 
+        {/* Pending Clearance Alert Banner */}
+        {metrics.pending > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                <ShieldAlert size={18} />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-amber-200">
+                  {metrics.pending} Pending Role Clearance {metrics.pending === 1 ? "Request" : "Requests"}
+                </p>
+                <p className="text-xs text-amber-300/80">
+                  Operators requesting Shelter, NGO, Volunteer, or Vet access are awaiting your verification and approval.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => togglePendingFilter(!onlyPending)}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors shrink-0"
+            >
+              {onlyPending ? "Show All Operators" : "Review Pending Only"}
+            </button>
+          </div>
+        )}
+
         {/* Search & Filters */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#0A0F1C] p-4 rounded-2xl border border-slate-800">
           {/* Search Box */}
@@ -288,10 +337,7 @@ export default function OperatorRegistryPage() {
               <input
                 type="checkbox"
                 checked={onlyPending}
-                onChange={(e) => {
-                  setOnlyPending(e.target.checked);
-                  setPage(0);
-                }}
+                onChange={(e) => togglePendingFilter(e.target.checked)}
                 className="rounded border-slate-700 bg-slate-800 text-purple-600 focus:ring-purple-500"
               />
               Show Pending Clearance Only ({metrics.pending})

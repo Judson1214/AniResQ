@@ -507,9 +507,10 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
     story.append(Paragraph("• <b>Citizen Appointment Hub:</b> Citizens and rescuers track real-time booking statuses and review veterinarian instructions in their personal dashboard.", bullet_style))
 
     # 4.5 Operator Registry
-    story.append(Paragraph("4.5 Operator Verification & Identity Clearance", h2_style))
-    story.append(Paragraph("• <b>Role Elevation Requests:</b> Citizens can apply for elevated credentials (VOLUNTEER, NGO, SHELTER, VET) with government ID uploads.", bullet_style))
-    story.append(Paragraph("• <b>Government ID Security:</b> Stores document references with restricted access, logging document last-4 characters for administrative verification.", bullet_style))
+    story.append(Paragraph("4.5 Operator Verification, Registry & Clearance Workflow", h2_style))
+    story.append(Paragraph("• <b>Role Elevation Requests (/profile):</b> Citizens apply for elevated credentials (SHELTER, VOLUNTEER, NGO, VET) with document type, minimized last-4 ID characters, and private file upload (id-verification bucket).", bullet_style))
+    story.append(Paragraph("• <b>Schema-Resilient ID Minimization:</b> Full government IDs are never returned in API responses (idCardNumber: null); automatic 42703 fallback preserves last-4 verification across legacy and migrated database schemas.", bullet_style))
+    story.append(Paragraph("• <b>Admin Alerting & Operator Registry (/dashboard/users):</b> Clearance submissions dispatch ROLE_REQUEST notifications to all administrators. The Operator Registry auto-polls every 15s, highlights pending requests in an alert banner, supports ?pending=true deep-linking, and executes transactional approval/decline RPCs with automatic ID document purge.", bullet_style))
     story.append(Paragraph("• <b>Operational Service Radius:</b> Responders configure their active service radius (service_radius_km) and alert preferences.", bullet_style))
 
     # 4.6 Governance & Audit
@@ -520,8 +521,8 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
 
     # 4.7 Notifications
     story.append(Paragraph("4.7 Real-Time Notification Engine", h2_style))
-    story.append(Paragraph("• <b>Targeted Notification Inbox:</b> Instant system notifications for rescue dispatches, adoption application decisions, veterinary bookings, and sighting reports.", bullet_style))
-    story.append(Paragraph("• <b>Batch & Bulk Dispatch:</b> High-performance bulk notification insertion for geofenced emergency broadcasts.", bullet_style))
+    story.append(Paragraph("• <b>Mobile & Desktop Notification Bar:</b> Header NotificationBell renders across both mobile and desktop views, polling every 10s with instant React Query cache invalidation upon read actions.", bullet_style))
+    story.append(Paragraph("• <b>Deep-Link Navigation & Bulk Dispatch:</b> Clicking ROLE_REQUEST alerts navigates admins directly to Operator Registry (?pending=true); also routes RESCUE, ROLE_UPDATE, and VET_APPOINTMENT notifications.", bullet_style))
     story.append(Spacer(1, 8))
 
     # ------------------------------------------------------------------
@@ -676,6 +677,8 @@ def build_pdf(filename="AniResQ_Academic_Comprehensive_Report.pdf"):
          "AniResQ implements a dual-layer privacy strategy: (1) Public map endpoints apply coordinate quantization (rounding coordinates to 2 decimal places), adding ~1.11 km of deliberate spatial uncertainty to prevent stalking or theft. (2) Exact GPS telemetry is strictly restricted to verified staff, NGOs, and assigned responders through PostgreSQL RLS and FastAPI dependency checks."),
         ("Q6: What is the purpose of the sliding-window rate limiter in Lua?",
          "Fixed-window counters permit up to twice the rate limit during window boundary transitions (burst attacks). AniResQ's sliding window tracks individual timestamps in a Redis sorted set (ZSET), calculating dynamic Retry-After headers and maintaining a continuous window. Executing this inside a Redis Lua script guarantees atomicity across distributed API server replicas without database race conditions."),
+        ("Q7: How does AniResQ prevent privilege escalation while notifying Admins of Shelter/Staff requests?",
+         "All signups are forced to CITIZEN by the PostgreSQL handle_new_user() trigger. To gain SHELTER, VOLUNTEER, NGO, or VET clearance, users submit minimized ID credentials (last 4 characters + private bucket document) via POST /api/users/request-clearance. The backend atomically records requested_role, dispatches ROLE_REQUEST alerts to all ADMIN notification bars, and surfaces the request in the auto-polling Operator Registry where Admins approve or decline via transactional RPCs that purge the temporary ID document."),
     ]
 
     for q, a in qa_items:

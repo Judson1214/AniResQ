@@ -1,9 +1,11 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "./useAuth";
 import { useRealtimeCollection } from "./useRealtimeCollection";
 import { markAsRead, markAllAsRead } from "@/services/notification.service";
 
 const useNotifications = () => {
   const { user, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
 
   const params = {
     userId: user?.uid || "",
@@ -20,10 +22,12 @@ const useNotifications = () => {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const handleMarkAsRead = async (id) => {
     await markAsRead(id);
+    queryClient.invalidateQueries({ queryKey: ["/notifications"] });
   };
   const handleMarkAllAsRead = async () => {
     if (user?.uid) {
       await markAllAsRead(user.uid);
+      queryClient.invalidateQueries({ queryKey: ["/notifications"] });
     }
   };
   return {
