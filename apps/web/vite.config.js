@@ -14,6 +14,8 @@ export default defineConfig({
     exclude: ['@sentry/react'],
   },
   server: {
+    host: true,
+    allowedHosts: true,
     port: 5173,
     proxy: {
       '/api': {
