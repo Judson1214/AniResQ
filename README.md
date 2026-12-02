@@ -162,7 +162,7 @@ CI checks `git diff --exit-code packages/shared-types/openapi.json packages/shar
 
 ## Prerequisites
 
-- **Node.js**: `18.0.0+` (CI uses Node 20)
+- **Node.js**: `18.0.0+` (CI uses Node 22)
 - **pnpm**: `9.0.0+`
 - **Python**: `3.10+`
 - **Database**: **Cloud Supabase** project (`supabase.com`) — *or* **Local Supabase** stack via Docker + Supabase CLI (`supabase start`)
