@@ -64,7 +64,7 @@ export default function VetDirectoryPage() {
   });
 
   const bookMutation = useMutation({
-    mutationFn: createAppointment,
+    mutationFn: (data) => createAppointment(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
       toast({

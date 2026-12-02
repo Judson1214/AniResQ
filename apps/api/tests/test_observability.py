@@ -82,19 +82,21 @@ def test_metrics_endpoint_unauthorized_returns_401(monkeypatch):
 def test_metrics_cardinality_bounded_under_5000_random_requests():
     """Verify that 5000 requests to random paths produce at most 1000 keys and dict does not grow past cap."""
     metrics_collector.reset()
+    try:
+        # Simulate 5000 distinct random endpoints
+        for i in range(5000):
+            metrics_collector.record("GET", f"/random-path-cardinality-test-{i}", 200, 0.001)
 
-    # Simulate 5000 distinct random endpoints
-    for i in range(5000):
-        metrics_collector.record("GET", f"/random-path-cardinality-test-{i}", 200, 0.001)
-
-    # Must be strictly capped at 1000 distinct metric keys
-    assert len(metrics_collector._metrics) <= 1000
-    # Must have aggregated into __overflow__
-    overflow_keys = [k for k in metrics_collector._metrics if k[1] == "__overflow__"]
-    assert len(overflow_keys) >= 1
-    # Total count across metrics must equal 5000
-    total_recorded = sum(val[0] for val in metrics_collector._metrics.values())
-    assert total_recorded == 5000
+        # Must be strictly capped at 1000 distinct metric keys
+        assert len(metrics_collector._metrics) <= 1000
+        # Must have aggregated into __overflow__
+        overflow_keys = [k for k in metrics_collector._metrics if k[1] == "__overflow__"]
+        assert len(overflow_keys) >= 1
+        # Total count across metrics must equal 5000
+        total_recorded = sum(val[0] for val in metrics_collector._metrics.values())
+        assert total_recorded == 5000
+    finally:
+        metrics_collector.reset()
 
 def test_metrics_records_route_template_for_parameterized_paths():
     """Verify that /api/animals/123 and /api/animals/456 record route template /api/animals/{id} as a single label."""
@@ -115,6 +117,7 @@ def test_metrics_records_route_template_for_parameterized_paths():
 
 def test_metrics_endpoint_authorized_returns_prometheus_and_json(monkeypatch):
     """Authorized GET /metrics returns Prometheus text format and JSON format."""
+    metrics_collector.reset()
     token = "secret-telemetry-token-test"
     monkeypatch.setenv("METRICS_TOKEN", token)
 

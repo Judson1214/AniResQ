@@ -294,9 +294,9 @@ def create_appointment(
         try:
             create_system_notification(
                 user_id=payload.vetId,
+                notif_type="VET_APPOINTMENT",
                 title=f"New Appointment Request: {payload.petName}",
                 message=f"{user.get('display_name', 'A citizen')} requested a {target_type.replace('_', ' ').title()} on {payload.appointmentDate} at {payload.appointmentTime}.",
-                notification_type="VET_APPOINTMENT",
                 related_entity_id=app_data["id"],
                 related_entity_type="VET_APPOINTMENT",
             )
@@ -309,9 +309,8 @@ def create_appointment(
                 action="CREATE",
                 entity_type="VET_APPOINTMENT",
                 entity_id=app_data["id"],
-                user_id=user["uid"],
-                user_role=user.get("role", "CITIZEN"),
-                details=f"Booked appointment with Dr. {vet_record.get('display_name')} for {payload.petName}",
+                performed_by=user["uid"],
+                new_value={"vet_id": payload.vetId, "type": target_type, "date": payload.appointmentDate},
             )
         except Exception:
             pass
@@ -390,9 +389,9 @@ def update_appointment_status(
             try:
                 create_system_notification(
                     user_id=booked_by,
+                    notif_type="VET_APPOINTMENT",
                     title=f"Appointment {target_status.title()}: {app_record.get('pet_name')}",
                     message=f"Your veterinary appointment on {app_record.get('appointment_date')} was updated to {target_status.title()}.",
-                    notification_type="VET_APPOINTMENT",
                     related_entity_id=appointment_id,
                     related_entity_type="VET_APPOINTMENT",
                 )
@@ -405,9 +404,9 @@ def update_appointment_status(
                 action="UPDATE_STATUS",
                 entity_type="VET_APPOINTMENT",
                 entity_id=appointment_id,
-                user_id=uid,
-                user_role=user_role,
-                details=f"Updated appointment status to {target_status}",
+                performed_by=uid,
+                old_value={"status": app_record.get("status")},
+                new_value={"status": target_status},
             )
         except Exception:
             pass

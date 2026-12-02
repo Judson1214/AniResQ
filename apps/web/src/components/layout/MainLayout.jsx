@@ -1,6 +1,5 @@
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
-import { Toaster } from "@/components/ui/toaster";
 const MainLayout = ({ children }) => {
   return <div className="flex flex-col min-h-screen">
       <Navbar />
@@ -8,7 +7,6 @@ const MainLayout = ({ children }) => {
         {children}
       </main>
       <Footer />
-      <Toaster />
     </div>;
 };
 export {

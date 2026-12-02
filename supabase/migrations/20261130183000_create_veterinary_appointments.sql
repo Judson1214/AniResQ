@@ -94,3 +94,7 @@ CREATE POLICY "Admins can delete appointments"
     public.is_admin()
     OR auth.role() = 'service_role'
   );
+
+-- 7. Enforce API-only access: revoke direct table privileges from untrusted client roles
+REVOKE ALL ON TABLE public.vet_appointments FROM anon, authenticated, public;
+GRANT ALL ON TABLE public.vet_appointments TO service_role;

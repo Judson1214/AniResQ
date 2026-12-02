@@ -1052,7 +1052,8 @@ def test_router_coverage_saturation(client, citizen_user, admin_user, ngo_user, 
 
     rescue_id = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
     # Update status with verification photo
-    photo_url = "https://cspnzitnvzdwwyxpnluw.supabase.co/storage/v1/object/public/uploads/verified.jpg"
+    from supabase_config import SUPABASE_URL
+    photo_url = f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/public/uploads/verified.jpg"
     update_photo_res = client.patch(
         f"/api/rescues/{rescue_id}/status",
         headers=admin_user["headers"],
