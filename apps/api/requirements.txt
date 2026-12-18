@@ -1,9 +1,9 @@
-fastapi==0.141.1
-starlette==1.6.0
-uvicorn==0.52.4
-supabase==2.32.0
-pydantic==2.13.5
-python-dotenv==1.2.3
-redis==8.2.0
+fastapi==0.168.1
+starlette==1.10.0
+uvicorn==0.57.0
+supabase==2.34.2
+pydantic==2.14.4
+python-dotenv==1.2.4
+redis==8.2.1
 pyjwt==2.15.1
-cryptography==50.0.1
+cryptography==51.0.1
