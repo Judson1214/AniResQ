@@ -21,12 +21,12 @@ const DonationPage = () => {
   const content = (
     <div className="max-w-4xl mx-auto py-10 px-4 sm:px-6 space-y-8">
       {/* DEMO / INACTIVE FINANCIALS BANNER */}
-      <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 space-y-2 animate-in fade-in">
-        <div className="flex items-center gap-2.5 text-amber-400 font-bold text-base">
+      <div className="p-5 rounded-2xl bg-amber-950/60 border border-amber-500/50 text-amber-100 space-y-2 animate-in fade-in">
+        <div className="flex items-center gap-2.5 text-amber-300 font-bold text-base">
           <ShieldAlert size={20} className="shrink-0" />
           <span>Demonstration Environment — Financial Contributions Not Active</span>
         </div>
-        <p className="text-xs sm:text-sm text-amber-200/90 leading-relaxed">
+        <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
           AniResQ is currently operating in a technical demonstration environment. Online payment processing, 
           direct bank transfers, and 80G tax-exempt monetary contributions are <strong>not active</strong>. 
           Please do not attempt to wire funds or make financial payments.

@@ -35,7 +35,7 @@ export default function AdminReportsPage() {
   const queryClient = useQueryClient();
   const [selectedStatus, setSelectedStatus] = useState("OPEN");
 
-  const { data: reports = [], isLoading, refetch, isFetching } = useQuery({
+  const { data: reports = [], isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ["admin-content-reports", selectedStatus],
     queryFn: async () => {
       const url = selectedStatus === "ALL" ? "/reports" : `/reports?status=${selectedStatus}`;
@@ -85,7 +85,7 @@ export default function AdminReportsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <Link to="/admin" className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+              <Link to="/dashboard" className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
                 <ArrowLeft size={16} />
               </Link>
               <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
@@ -141,6 +141,10 @@ export default function AdminReportsPage() {
             {isLoading ? (
               <div className="p-12 text-center text-slate-400 flex items-center justify-center gap-2 text-xs">
                 <Loader2 className="w-4 h-4 animate-spin text-rose-500" /> Loading moderation reports...
+              </div>
+            ) : isError ? (
+              <div className="p-12 text-center text-rose-400 text-xs">
+                Failed to load moderation reports. Please try refreshing.
               </div>
             ) : reports.length === 0 ? (
               <div className="p-12 text-center text-slate-500 text-xs">

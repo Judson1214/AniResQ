@@ -173,6 +173,10 @@ def list_content_reports(
         )
         return [map_report(r) for r in (res.data or [])]
     except Exception as e:
+        err_msg = str(e).lower()
+        if "pgrst205" in err_msg or "42p01" in err_msg or "content_reports" in err_msg and "schema cache" in err_msg:
+            logger.warning(f"content_reports table not yet migrated; returning empty list: {e}")
+            return []
         logger.error(f"Error listing content reports: {e}")
         raise HTTPException(status_code=500, detail="Failed to retrieve content reports")
 

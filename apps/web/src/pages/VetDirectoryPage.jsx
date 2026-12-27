@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useGeolocation } from "@/hooks/useGeolocation";
-import { getVeterinarians, createAppointment } from "@/services/appointment.service";
+import { getClinicsDirectory, createAppointment } from "@/services/appointment.service";
 import {
   Stethoscope,
   MapPin,
@@ -28,6 +28,8 @@ import {
   AlertCircle,
   Search,
   ShieldCheck,
+  Clock,
+  Navigation,
 } from "lucide-react";
 
 export default function VetDirectoryPage() {
@@ -37,6 +39,7 @@ export default function VetDirectoryPage() {
   const queryClient = useQueryClient();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [emergencyOnly, setEmergencyOnly] = useState(false);
   const [selectedVet, setSelectedVet] = useState(null);
   const [isBookingOpen, setIsBookingOpen] = useState(false);
 
@@ -52,14 +55,15 @@ export default function VetDirectoryPage() {
   const [notes, setNotes] = useState("");
 
   // Geolocation
-  const { location, getLocation, loading: geoLoading } = useGeolocation();
+  const { position, getCurrentPosition, isLoading: geoLoading } = useGeolocation();
 
   const { data: vets = [], isLoading } = useQuery({
-    queryKey: ["veterinarians", location?.latitude, location?.longitude],
+    queryKey: ["clinics-directory", position?.lat, position?.lng, emergencyOnly],
     queryFn: () =>
-      getVeterinarians({
-        latitude: location?.latitude,
-        longitude: location?.longitude,
+      getClinicsDirectory({
+        latitude: position?.lat,
+        longitude: position?.lng,
+        emergency_only: emergencyOnly,
       }),
   });
 
@@ -128,6 +132,8 @@ export default function VetDirectoryPage() {
     const q = searchQuery.toLowerCase();
     return (
       v.displayName?.toLowerCase().includes(q) ||
+      v.clinicName?.toLowerCase().includes(q) ||
+      v.specialty?.toLowerCase().includes(q) ||
       v.address?.toLowerCase().includes(q) ||
       v.bio?.toLowerCase().includes(q)
     );
@@ -135,7 +141,8 @@ export default function VetDirectoryPage() {
 
   return (
     <MainLayout>
-      <div className="container mx-auto px-4 py-10 max-w-6xl space-y-8 animate-in fade-in duration-300">
+      <div className="flex-1 bg-[#0A0F1C] text-slate-100">
+        <div className="container mx-auto px-4 py-10 max-w-6xl space-y-8 animate-in fade-in duration-300">
         {/* Banner & Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 pb-6 border-b border-slate-800">
           <div>
@@ -152,13 +159,13 @@ export default function VetDirectoryPage() {
 
           <div className="flex items-center gap-3">
             <Button
-              onClick={getLocation}
+              onClick={getCurrentPosition}
               disabled={geoLoading}
               variant="outline"
               className="border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white"
             >
               <Compass className={`mr-2 h-4 w-4 text-emerald-400 ${geoLoading ? "animate-spin" : ""}`} />
-              {location ? "Sorted by Nearest" : "Find Vets Near Me"}
+              {position ? "Sorted by Nearest" : "Find Vets Near Me"}
             </Button>
             {isAuthenticated && (
               <Button asChild className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-lg shadow-emerald-900/20">
@@ -168,15 +175,30 @@ export default function VetDirectoryPage() {
           </div>
         </div>
 
-        {/* Search Bar */}
-        <div className="relative max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Search by clinic name, address, or specialty..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-slate-900/80 border-slate-700 text-white placeholder:text-slate-500 rounded-xl"
-          />
+        {/* Search & Filter Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Search by clinic name, address, or specialty..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-slate-900/80 border-slate-700 text-white placeholder:text-slate-500 rounded-xl"
+            />
+          </div>
+          <Button
+            type="button"
+            variant={emergencyOnly ? "default" : "outline"}
+            onClick={() => setEmergencyOnly((prev) => !prev)}
+            className={
+              emergencyOnly
+                ? "bg-rose-600 hover:bg-rose-500 text-white rounded-xl"
+                : "border-slate-700 bg-slate-900/60 text-slate-200 hover:bg-slate-800 hover:text-white focus:text-white rounded-xl"
+            }
+          >
+            <Clock className="mr-2 h-4 w-4" />
+            24/7 Emergency Only
+          </Button>
         </div>
 
         {/* Directory Grid */}
@@ -211,8 +233,21 @@ export default function VetDirectoryPage() {
                         <CardTitle className="text-base font-bold text-white leading-snug">
                           {vet.displayName}
                         </CardTitle>
-                        <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium mt-0.5">
-                          <ShieldCheck size={13} /> Verified Practitioner
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium mt-1">
+                          {vet.isSample ? (
+                            <Badge className="bg-slate-800 text-slate-300 border-slate-700 text-[10px]">
+                              Virudhunagar Sample Directory
+                            </Badge>
+                          ) : (
+                            <span className="flex items-center gap-1 text-emerald-400">
+                              <ShieldCheck size={13} /> Verified Practitioner
+                            </span>
+                          )}
+                          {vet.is24x7 && (
+                            <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30 text-[10px]">
+                              <Clock size={10} className="mr-1" /> 24/7 Emergency
+                            </Badge>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -227,6 +262,11 @@ export default function VetDirectoryPage() {
 
                 <CardContent className="space-y-4 pt-1 flex-1 flex flex-col justify-between">
                   <div className="space-y-2 text-xs text-slate-300">
+                    {vet.specialty && (
+                      <div className="text-emerald-300/90 font-medium">
+                        {vet.specialty}
+                      </div>
+                    )}
                     {vet.address && (
                       <div className="flex items-start gap-2 text-slate-400">
                         <MapPin size={14} className="shrink-0 text-slate-500 mt-0.5" />
@@ -247,13 +287,44 @@ export default function VetDirectoryPage() {
                   </div>
 
                   <div className="pt-3 border-t border-slate-800/80">
-                    <Button
-                      onClick={() => handleOpenBooking(vet)}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs py-2 h-9 shadow-md shadow-emerald-950/40"
-                    >
-                      <Calendar className="mr-2 h-3.5 w-3.5" />
-                      Book Consultation
-                    </Button>
+                    {vet.isSample ? (
+                      <div className="flex gap-2">
+                        {vet.phone && (
+                          <Button
+                            asChild
+                            variant="outline"
+                            className="flex-1 border-slate-700 bg-slate-800/70 text-white hover:bg-slate-700 rounded-xl text-xs h-9"
+                          >
+                            <a href={`tel:${vet.phone.replace(/\s+/g, "")}`}>
+                              <Phone className="mr-1.5 h-3.5 w-3.5" /> Call Clinic
+                            </a>
+                          </Button>
+                        )}
+                        {vet.latitude && vet.longitude && (
+                          <Button
+                            asChild
+                            variant="outline"
+                            className="flex-1 border-slate-700 bg-slate-800/70 text-emerald-300 hover:bg-slate-700 rounded-xl text-xs h-9"
+                          >
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${vet.latitude},${vet.longitude}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <Navigation className="mr-1.5 h-3.5 w-3.5" /> Directions
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => handleOpenBooking(vet)}
+                        className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs py-2 h-9 shadow-md shadow-emerald-950/40"
+                      >
+                        <Calendar className="mr-2 h-3.5 w-3.5" />
+                        Book Consultation
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -387,6 +458,7 @@ export default function VetDirectoryPage() {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
     </MainLayout>
   );

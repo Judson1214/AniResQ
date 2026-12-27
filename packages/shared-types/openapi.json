@@ -2991,6 +2991,171 @@
         }
       }
     },
+    "/api/appointments/clinics": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Get Clinics Directory",
+        "description": "Returns both verified in-app veterinarians and curated Virudhunagar sample clinics/hospitals.\nComputes real-time Haversine distance when GPS coordinates are provided.",
+        "operationId": "get_clinics_directory_api_appointments_clinics_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 90.0,
+                  "minimum": -90.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Latitude"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 180.0,
+                  "minimum": -180.0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Longitude"
+            }
+          },
+          {
+            "name": "emergency_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Emergency Only"
+            }
+          },
+          {
+            "name": "include_verified",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Verified"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClinicDirectoryResponse"
+                  },
+                  "title": "Response Get Clinics Directory Api Appointments Clinics Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/first-aid": {
+      "get": {
+        "tags": [
+          "appointments"
+        ],
+        "summary": "Get First Aid Tips",
+        "description": "Returns deterministic, species- and severity-aware first-aid stabilization guidance.",
+        "operationId": "get_first_aid_tips_api_appointments_first_aid_get",
+        "parameters": [
+          {
+            "name": "species",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "DOG",
+              "title": "Species"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "HIGH",
+              "title": "Severity"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FirstAidResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/": {
       "get": {
         "tags": [
@@ -4444,6 +4609,174 @@
         ],
         "title": "AuditLogResponse"
       },
+      "ClinicDirectoryResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone",
+            "default": ""
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "default": ""
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio",
+            "default": ""
+          },
+          "avatarUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatarurl",
+            "default": ""
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "serviceRadiusKm": {
+            "type": "integer",
+            "title": "Serviceradiuskm",
+            "default": 15
+          },
+          "distanceKm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distancekm"
+          },
+          "doctorName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doctorname"
+          },
+          "clinicName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinicname"
+          },
+          "specialty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialty"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "is24x7": {
+            "type": "boolean",
+            "title": "Is24X7",
+            "default": false
+          },
+          "isSample": {
+            "type": "boolean",
+            "title": "Issample",
+            "default": false
+          },
+          "isVerified": {
+            "type": "boolean",
+            "title": "Isverified",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "displayName",
+          "email"
+        ],
+        "title": "ClinicDirectoryResponse"
+      },
       "ConsentRequest": {
         "properties": {
           "termsVersion": {
@@ -4458,6 +4791,68 @@
           "termsVersion"
         ],
         "title": "ConsentRequest"
+      },
+      "FirstAidResponse": {
+        "properties": {
+          "species": {
+            "type": "string",
+            "title": "Species"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "urgencyLabel": {
+            "type": "string",
+            "title": "Urgencylabel"
+          },
+          "safetyFirst": {
+            "type": "string",
+            "title": "Safetyfirst"
+          },
+          "immediateSteps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Immediatesteps"
+          },
+          "dos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dos"
+          },
+          "donts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Donts"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "species",
+          "severity",
+          "title",
+          "urgencyLabel",
+          "safetyFirst",
+          "immediateSteps",
+          "dos",
+          "donts",
+          "disclaimer"
+        ],
+        "title": "FirstAidResponse"
       },
       "HTTPValidationError": {
         "properties": {

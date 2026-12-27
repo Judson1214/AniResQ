@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 from supabase_config import supabase
 from auth import get_current_user, get_optional_user
 from errors import map_db_error
+from data.virudhunagar_clinics import VIRUDHUNAGAR_CLINICS
+from data.first_aid_guides import get_first_aid_guidance
 from .notifications import create_system_notification
 from .audit import log_audit_event
 
@@ -82,6 +84,28 @@ class VetDirectoryResponse(BaseModel):
     longitude: Optional[float] = None
     serviceRadiusKm: int = 15
     distanceKm: Optional[float] = None
+
+
+class ClinicDirectoryResponse(VetDirectoryResponse):
+    doctorName: Optional[str] = None
+    clinicName: Optional[str] = None
+    specialty: Optional[str] = None
+    city: Optional[str] = None
+    is24x7: bool = False
+    isSample: bool = False
+    isVerified: bool = True
+
+
+class FirstAidResponse(BaseModel):
+    species: str
+    severity: str
+    title: str
+    urgencyLabel: str
+    safetyFirst: str
+    immediateSteps: List[str]
+    dos: List[str]
+    donts: List[str]
+    disclaimer: str
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Calculate Great-Circle distance between two points in kilometers."""
@@ -174,6 +198,97 @@ def get_accredited_vets(
         logger.error(f"Error retrieving veterinarian directory: {e}")
         raise HTTPException(status_code=500, detail="Failed to retrieve veterinarian directory")
 
+
+@router.get("/clinics", response_model=List[ClinicDirectoryResponse])
+def get_clinics_directory(
+    latitude: Optional[float] = Query(None, ge=-90.0, le=90.0),
+    longitude: Optional[float] = Query(None, ge=-180.0, le=180.0),
+    emergency_only: bool = Query(default=False),
+    include_verified: bool = Query(default=True),
+    limit: int = Query(default=30, ge=1, le=100),
+    user: Optional[dict] = Depends(get_optional_user),
+):
+    """
+    Returns both verified in-app veterinarians and curated Virudhunagar sample clinics/hospitals.
+    Computes real-time Haversine distance when GPS coordinates are provided.
+    """
+    clinics = []
+
+    if include_verified:
+        try:
+            res = (
+                supabase.table("users")
+                .select("id, display_name, email, phone, address, bio, avatar_url, latitude, longitude, service_radius_km")
+                .eq("role", "VET")
+                .order("display_name")
+                .limit(limit)
+                .execute()
+            )
+            for r in res.data or []:
+                v_lat = float(r["latitude"]) if r.get("latitude") is not None else None
+                v_lon = float(r["longitude"]) if r.get("longitude") is not None else None
+                dist = (
+                    haversine_distance(latitude, longitude, v_lat, v_lon)
+                    if latitude is not None and longitude is not None and v_lat is not None and v_lon is not None
+                    else None
+                )
+                clinics.append({
+                    "id": r["id"],
+                    "displayName": r.get("display_name") or "Veterinary Specialist",
+                    "doctorName": r.get("display_name") or "Veterinary Specialist",
+                    "clinicName": None,
+                    "specialty": "Verified Partner Veterinarian",
+                    "email": r.get("email") or "",
+                    "phone": r.get("phone") or "",
+                    "address": r.get("address") or "",
+                    "city": None,
+                    "bio": r.get("bio") or "",
+                    "avatarUrl": r.get("avatar_url") or "",
+                    "latitude": v_lat,
+                    "longitude": v_lon,
+                    "serviceRadiusKm": r.get("service_radius_km") or 15,
+                    "distanceKm": dist,
+                    "is24x7": False,
+                    "isSample": False,
+                    "isVerified": True,
+                })
+        except Exception as e:
+            logger.warning(f"Failed to query verified vets for clinics directory: {e}")
+
+    for item in VIRUDHUNAGAR_CLINICS:
+        if emergency_only and not item.get("is24x7"):
+            continue
+        c_lat = item.get("latitude")
+        c_lon = item.get("longitude")
+        dist = (
+            haversine_distance(latitude, longitude, c_lat, c_lon)
+            if latitude is not None and longitude is not None and c_lat is not None and c_lon is not None
+            else None
+        )
+        clinics.append({
+            **item,
+            "avatarUrl": "",
+            "distanceKm": dist,
+        })
+
+    if latitude is not None and longitude is not None:
+        clinics.sort(key=lambda x: (x["distanceKm"] is None, x["distanceKm"] or 999999, x["isSample"]))
+    else:
+        clinics.sort(key=lambda x: (x["isSample"], not x["is24x7"], x["displayName"]))
+
+    return clinics[:limit]
+
+
+@router.get("/first-aid", response_model=FirstAidResponse)
+def get_first_aid_tips(
+    species: str = Query(default="DOG"),
+    severity: str = Query(default="HIGH"),
+):
+    """
+    Returns deterministic, species- and severity-aware first-aid stabilization guidance.
+    """
+    return get_first_aid_guidance(species=species, severity=severity)
+
 # -----------------------------------------------------------------------------
 # 2. List Appointments (Role-Aware)
 # -----------------------------------------------------------------------------
@@ -227,6 +342,10 @@ def get_appointments(
 
         return [map_appointment(r, user_map.get(r.get("vet_id")), user_map.get(r.get("booked_by"))) for r in rows]
     except Exception as e:
+        err_msg = str(e).lower()
+        if "pgrst205" in err_msg or "42p01" in err_msg or "vet_appointments" in err_msg and "schema cache" in err_msg:
+            logger.warning(f"vet_appointments table not yet migrated; returning empty list: {e}")
+            return []
         logger.error(f"Error fetching appointments: {e}")
         raise map_db_error(e, "fetching appointments")
 

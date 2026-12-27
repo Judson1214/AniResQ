@@ -6,8 +6,9 @@ import { Link } from "react-router-dom";
 export default function SafetyPage() {
   return (
     <MainLayout>
-      <LegalBanner />
-      <div className="container mx-auto py-12 px-4 max-w-4xl text-slate-200">
+      <div className="flex-1 bg-[#0A0F1C] text-slate-100">
+        <LegalBanner />
+        <div className="container mx-auto py-12 px-4 max-w-4xl text-slate-200">
         <div className="space-y-4 mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/10 text-rose-400 text-xs font-semibold">
             <ShieldCheck size={14} /> Community & Animal Safety
@@ -85,6 +86,7 @@ export default function SafetyPage() {
               Contact Safety Team
             </Link>
           </div>
+        </div>
         </div>
       </div>
     </MainLayout>

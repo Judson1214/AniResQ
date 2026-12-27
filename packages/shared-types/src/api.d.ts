@@ -712,6 +712,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/clinics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Clinics Directory
+         * @description Returns both verified in-app veterinarians and curated Virudhunagar sample clinics/hospitals.
+         *     Computes real-time Haversine distance when GPS coordinates are provided.
+         */
+        get: operations["get_clinics_directory_api_appointments_clinics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/first-aid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get First Aid Tips
+         * @description Returns deterministic, species- and severity-aware first-aid stabilization guidance.
+         */
+        get: operations["get_first_aid_tips_api_appointments_first_aid_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/": {
         parameters: {
             query?: never;
@@ -1174,10 +1215,94 @@ export interface components {
             /** Createdat */
             createdAt: string;
         };
+        /** ClinicDirectoryResponse */
+        ClinicDirectoryResponse: {
+            /** Id */
+            id: string;
+            /** Displayname */
+            displayName: string;
+            /** Email */
+            email: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string | null;
+            /**
+             * Address
+             * @default
+             */
+            address: string | null;
+            /**
+             * Bio
+             * @default
+             */
+            bio: string | null;
+            /**
+             * Avatarurl
+             * @default
+             */
+            avatarUrl: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Serviceradiuskm
+             * @default 15
+             */
+            serviceRadiusKm: number;
+            /** Distancekm */
+            distanceKm?: number | null;
+            /** Doctorname */
+            doctorName?: string | null;
+            /** Clinicname */
+            clinicName?: string | null;
+            /** Specialty */
+            specialty?: string | null;
+            /** City */
+            city?: string | null;
+            /**
+             * Is24X7
+             * @default false
+             */
+            is24x7: boolean;
+            /**
+             * Issample
+             * @default false
+             */
+            isSample: boolean;
+            /**
+             * Isverified
+             * @default true
+             */
+            isVerified: boolean;
+        };
         /** ConsentRequest */
         ConsentRequest: {
             /** Termsversion */
             termsVersion: string;
+        };
+        /** FirstAidResponse */
+        FirstAidResponse: {
+            /** Species */
+            species: string;
+            /** Severity */
+            severity: string;
+            /** Title */
+            title: string;
+            /** Urgencylabel */
+            urgencyLabel: string;
+            /** Safetyfirst */
+            safetyFirst: string;
+            /** Immediatesteps */
+            immediateSteps: string[];
+            /** Dos */
+            dos: string[];
+            /** Donts */
+            donts: string[];
+            /** Disclaimer */
+            disclaimer: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3345,6 +3470,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VetDirectoryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_clinics_directory_api_appointments_clinics_get: {
+        parameters: {
+            query?: {
+                latitude?: number | null;
+                longitude?: number | null;
+                emergency_only?: boolean;
+                include_verified?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicDirectoryResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_first_aid_tips_api_appointments_first_aid_get: {
+        parameters: {
+            query?: {
+                species?: string;
+                severity?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirstAidResponse"];
                 };
             };
             /** @description Validation Error */

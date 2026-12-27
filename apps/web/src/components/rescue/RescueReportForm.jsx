@@ -16,7 +16,8 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, Megaphone, MapPin, Camera } from "lucide-react";
+import { EmergencyFirstAidPanel } from "@/components/rescue/EmergencyFirstAidPanel";
+import { Loader2, Megaphone, MapPin, Camera, CheckCircle2 } from "lucide-react";
 
 const rescueReportSchema = z.object({
   title: z.string().min(5, "Title must be at least 5 characters"),
@@ -66,18 +67,22 @@ const RescueReportForm = () => {
   const [position, setPosition] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [submittedRescue, setSubmittedRescue] = useState(null);
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const { getCurrentPosition, position: geoPosition, isLoading: geoLoading } = useGeolocation();
   
-  const { register, handleSubmit, setValue, getValues, formState: { errors } } = useForm({
+  const { register, handleSubmit, setValue, getValues, watch, formState: { errors } } = useForm({
     resolver: zodResolver(rescueReportSchema),
     defaultValues: {
       species: Species.DOG,
       severity: RescueSeverity.HIGH
     }
   });
+
+  const watchedSpecies = watch("species");
+  const watchedSeverity = watch("severity");
 
   useEffect(() => {
     if (position) {
@@ -189,7 +194,11 @@ const RescueReportForm = () => {
       
       await createRescueRequest(rescueData, photos);
       toast({ title: "SOS Dispatched!", description: "Emergency rescue units have been notified." });
-      navigate(`/dashboard`);
+      setSubmittedRescue({
+        species: data.species,
+        severity: data.severity,
+        position,
+      });
     } catch (error) {
       console.error(error);
       toast({ title: "Error", description: "Failed to dispatch SOS.", variant: "destructive" });
@@ -197,6 +206,43 @@ const RescueReportForm = () => {
       setIsSubmitting(false);
     }
   };
+
+  if (submittedRescue) {
+    return (
+      <div className="max-w-4xl mx-auto py-8 space-y-6">
+        <Card className="bg-emerald-950/30 border-emerald-500/40 shadow-xl">
+          <CardContent className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
+                <CheckCircle2 size={26} />
+              </div>
+              <div>
+                <h1 className="text-2xl font-black text-white">SOS Dispatched</h1>
+                <p className="text-sm text-slate-300 mt-1">
+                  Nearby responders have been alerted. Follow the stabilization steps below while help is on the way.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Button type="button" variant="outline" onClick={() => navigate("/rescue")} className="border-slate-700 bg-slate-900 text-white hover:bg-slate-800">
+                View Live Map
+              </Button>
+              <Button type="button" onClick={() => navigate("/dashboard")} className="bg-emerald-600 hover:bg-emerald-500 text-white">
+                Go to Dashboard
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <EmergencyFirstAidPanel
+          species={submittedRescue.species}
+          severity={submittedRescue.severity}
+          position={submittedRescue.position}
+          title="While You Wait — First Aid & Nearest Hospitals"
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto py-8">
@@ -328,6 +374,15 @@ const RescueReportForm = () => {
           </div>
         </div>
       </form>
+
+      <div className="mt-8">
+        <EmergencyFirstAidPanel
+          species={watchedSpecies}
+          severity={watchedSeverity}
+          position={position}
+          title="Live First Aid Guide & Nearest Virudhunagar Hospitals"
+        />
+      </div>
     </div>
   );
 };

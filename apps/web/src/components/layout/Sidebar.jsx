@@ -33,6 +33,7 @@ const Sidebar = () => {
           { name: "Adopt a Pet", href: "/animals", icon: HeartHandshake },
           { name: "Lost & Found", href: "/lost-found", icon: Search },
           { name: "Donate", href: "/donate", icon: HeartHandshake },
+          { name: "My Profile", href: "/profile", icon: UserCircle },
         ];
       case UserRole.VOLUNTEER:
       case UserRole.SHELTER:
@@ -44,17 +45,20 @@ const Sidebar = () => {
           { name: "SOS Alerts", href: "/rescue", icon: Activity },
           { name: "Live SOS Map", href: "/rescue?map=true", icon: MapPin },
           { name: "Adoption Center", href: "/animals", icon: HeartHandshake },
-          { name: "Donations", href: "/donate", icon: FileText }
+          { name: "Donations", href: "/donate", icon: FileText },
+          { name: "My Profile", href: "/profile", icon: UserCircle },
         ];
       case UserRole.ADMIN:
         return [
           { name: "Platform Activity", href: "/dashboard", icon: Activity },
           { name: "Operator Registry", href: "/dashboard/users", icon: Users },
-          { name: "System Settings", href: "/dashboard/settings", icon: Settings }
+          { name: "System Settings", href: "/dashboard/settings", icon: Settings },
+          { name: "My Profile", href: "/profile", icon: UserCircle },
         ];
       default:
         return [
-          { name: "Overview", href: "/dashboard", icon: LayoutDashboard }
+          { name: "Overview", href: "/dashboard", icon: LayoutDashboard },
+          { name: "My Profile", href: "/profile", icon: UserCircle },
         ];
     }
   };
@@ -111,7 +115,11 @@ const Sidebar = () => {
       
       {/* Bottom Profile / Logout hook area */}
       <div className="p-6 border-t border-slate-800 shrink-0 flex flex-col gap-3">
-        <div className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800 flex items-center gap-4 hover:bg-slate-800/50 cursor-pointer transition-colors">
+        <Link
+          to="/profile"
+          title="Go to Profile"
+          className="bg-slate-900/50 rounded-2xl p-4 border border-slate-800 flex items-center gap-4 hover:bg-slate-800/50 hover:border-slate-700 cursor-pointer transition-colors"
+        >
            <div className="w-10 h-10 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
              <UserCircle size={20} />
            </div>
@@ -119,7 +127,7 @@ const Sidebar = () => {
              <p className="text-sm font-bold text-slate-200 truncate">{displayName}</p>
              <p className="text-xs text-slate-500 truncate">{email}</p>
            </div>
-        </div>
+        </Link>
         <button 
           onClick={signOut}
           className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-colors text-sm font-bold border border-red-500/20"

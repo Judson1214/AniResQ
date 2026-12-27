@@ -54,7 +54,7 @@ describe('Veterinary Booking Engine & Clinical Consultation Tests', () => {
       role: UserRole.CITIZEN,
     });
 
-    vi.spyOn(appointmentService, 'getVeterinarians').mockResolvedValue([
+    vi.spyOn(appointmentService, 'getClinicsDirectory').mockResolvedValue([
       {
         id: 'vet-1',
         displayName: 'Dr. Priya Sharma',
@@ -116,7 +116,7 @@ describe('Veterinary Booking Engine & Clinical Consultation Tests', () => {
   });
 
   it('VetDirectoryPage redirects unauthenticated users on Book Consultation and supports booking errors', async () => {
-    vi.spyOn(appointmentService, 'getVeterinarians').mockResolvedValue([
+    vi.spyOn(appointmentService, 'getClinicsDirectory').mockResolvedValue([
       {
         id: 'vet-1',
         displayName: 'Dr. Priya Sharma',
@@ -138,7 +138,7 @@ describe('Veterinary Booking Engine & Clinical Consultation Tests', () => {
   });
 
   it('VetDirectoryPage shows empty state when search matches no clinics', async () => {
-    vi.spyOn(appointmentService, 'getVeterinarians').mockResolvedValue([]);
+    vi.spyOn(appointmentService, 'getClinicsDirectory').mockResolvedValue([]);
     render(<VetDirectoryPage />, { wrapper: createWrapper() });
 
     await waitFor(() => {

@@ -5,6 +5,16 @@ export const getVeterinarians = async (params = {}) => {
   return response.data;
 };
 
+export const getClinicsDirectory = async (params = {}) => {
+  const response = await api.get("/appointments/clinics", { params });
+  return response.data;
+};
+
+export const getFirstAidGuidance = async (params = {}) => {
+  const response = await api.get("/appointments/first-aid", { params });
+  return response.data;
+};
+
 export const getAppointments = async (params = {}) => {
   const response = await api.get("/appointments/", { params });
   return response.data;

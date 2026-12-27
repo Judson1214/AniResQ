@@ -6,11 +6,13 @@ import { Link } from "react-router-dom";
 export default function ContactPage() {
   const orgName = import.meta.env.VITE_ORG_NAME || "AniResQ";
   const contactEmail = import.meta.env.VITE_CONTACT_EMAIL || "support@aniresq.org";
+  const safetyEmail = `safety@${contactEmail.split("@")[1] || "aniresq.org"}`;
 
   return (
     <MainLayout>
-      <LegalBanner />
-      <div className="container mx-auto py-12 px-4 max-w-4xl text-slate-200">
+      <div className="flex-1 bg-[#0A0F1C] text-slate-100">
+        <LegalBanner />
+        <div className="container mx-auto py-12 px-4 max-w-4xl text-slate-200">
         <div className="space-y-4 mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 text-blue-400 text-xs font-semibold">
             <Mail size={14} /> Get in Touch
@@ -48,10 +50,10 @@ export default function ContactPage() {
               You can click the <strong>Flag / Report</strong> button on any rescue card or sighting post. For urgent security or privacy matters:
             </p>
             <a
-              href={`mailto:${contactEmail}?subject=[SAFETY-REPORT]`}
+              href={`mailto:${safetyEmail}?subject=[SAFETY-REPORT]`}
               className="inline-block text-rose-400 font-mono text-sm underline hover:text-rose-300"
             >
-              safety@{contactEmail.split("@")[1] || "aniresq.org"}
+              {safetyEmail}
             </a>
           </div>
 
@@ -72,6 +74,7 @@ export default function ContactPage() {
               </Link>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </MainLayout>
