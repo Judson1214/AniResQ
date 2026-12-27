@@ -21,6 +21,7 @@ AniResQ is engineered as a **Turborepo monorepo** using **pnpm workspaces**, mai
 AniResQ/
 ├── apps/
 │   ├── api/                           # FastAPI REST backend service (Python 3.10+ / Uvicorn ASGI)
+│   │   ├── data/                      # Curated Virudhunagar sample clinics & first-aid stabilization guides
 │   │   ├── routers/                   # Modular REST route handlers
 │   │   │   ├── adoptions.py           # Adoption applications & shelter screening workflow
 │   │   │   ├── animals.py             # Adoptable directory, citizen surrender & vet medical updates
@@ -78,13 +79,14 @@ AniResQ/
 
 ### 1. Emergency Rescue Operations (SOS)
 - **Distress Reporting (`/report-rescue`)**: Citizens report injured or stray animals with HTML5 GPS reverse geocoding, severity classification (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`), species tags, and photo uploads.
+- **Contextual First Aid & Nearest Hospitals (`EmergencyFirstAidPanel` & `GET /api/appointments/first-aid`)**: Displays deterministic, species- and severity-aware stabilization Do's/Don'ts, safety-first guidance, and the nearest emergency veterinary hospitals sorted by pinned GPS distance both during reporting and immediately after SOS dispatch.
 - **Interactive Command Map (`/rescue`)**: React-Leaflet live map displaying severity-coded pins and cluster/list views.
 - **Privacy-Preserving Public Markers (`GET /api/rescues/public`)**: Obfuscates raw coordinates by rounding to 2 decimal places (~1.1 km precision) and strips reporter PII, street addresses, and photos.
 - **Haversine Geofenced Responder Dispatch**: PostgreSQL `SECURITY DEFINER` RPC `get_nearby_responders` computes great-circle distance over Earth's spherical radius ($R = 6371\text{ km}$) to alert active `VOLUNTEER` and `NGO` responders within their configured service radius (5–50 km, capped by `maxBroadcastCeilingKm`).
 - **Immutable Rescue Timeline (`rescue_timeline`)**: Every status transition (`PENDING` → `DISPATCHED` → `IN_PROGRESS` → `RESOLVED` / `CANCELLED`) logs a timestamped event attributed strictly to the JWT-verified actor.
 
 ### 2. Veterinary Booking Engine & Clinical Consultation Center
-- **Accredited Veterinarian Directory (`/vets` & `GET /api/appointments/vets`)**: Publicly searchable directory of verified `VET` practitioners. When user GPS coordinates are supplied, clinics are ranked by **Haversine geodesic proximity**.
+- **Accredited Veterinarian & Clinic Directory (`/vets`, `GET /api/appointments/vets`, `GET /api/appointments/clinics`)**: Publicly searchable directory combining verified bookable `VET` practitioners with the Virudhunagar sample hospital/clinic dataset, featuring real-time **Haversine geodesic proximity** sorting, a `24/7 Emergency Only` filter, and one-tap Call / Maps Directions actions.
 - **Slot Collision Guard (`uq_vet_active_slot`)**: A PostgreSQL partial unique index on `(vet_id, appointment_date, appointment_time)` for active states (`REQUESTED`, `CONFIRMED`) prevents double-booking the same veterinarian, returning `409 Conflict` on contention.
 - **Consultation Categories**: Supports `ROUTINE_CHECKUP`, `RESCUE_EMERGENCY`, `VACCINATION`, `SURGERY`, and `FOLLOW_UP`, optionally linked to an `animal_id` or `rescue_id`.
 - **Clinician Workspace (`VetDashboard.jsx`)**: Accredited veterinarians see live KPI metrics (*Total Patients*, *Pending Review*, *Confirmed Slots*, *Treatments Cleared*), confirm or decline slots, and complete examinations with official diagnoses, prescriptions, and clinical notes.
@@ -137,7 +139,7 @@ AniResQ enforces a **6-role RBAC hierarchy**: `CITIZEN`, `VOLUNTEER`, `NGO`, `SH
 | :--- | :--- | :--- |
 | **Public & Landing** | `/`, `/safety`, `/privacy`, `/terms`, `/contact`, `/donate` | `/health`, `/ready`, `/metrics` |
 | **Rescue Operations** | `/rescue`, `/rescue/:id`, `/report-rescue` | `/api/rescues` |
-| **Veterinary Booking** | `/vets`, `/dashboard` (Vet & Citizen hubs) | `/api/appointments`, `/api/appointments/vets` |
+| **Veterinary Booking** | `/vets`, `/dashboard` (Vet & Citizen hubs) | `/api/appointments`, `/api/appointments/vets`, `/api/appointments/clinics`, `/api/appointments/first-aid` |
 | **Animals & Adoptions** | `/animals`, `/animals/:id`, `/adoption/:animalId`, `/surrender`, `/my-applications` | `/api/animals`, `/api/adoptions` |
 | **Lost & Found** | `/lost-found` | `/api/lostfound` |
 | **Auth, Profile & Clearance** | `/login`, `/register`, `/profile` | `/api/users`, `/api/users/request-clearance` |
