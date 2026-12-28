@@ -36,6 +36,12 @@ describe('Veterinary Booking Engine & Clinical Consultation Tests', () => {
     await appointmentService.getVeterinarians({ latitude: 13.08, longitude: 80.27 });
     expect(getSpy).toHaveBeenCalledWith('/appointments/vets', { params: { latitude: 13.08, longitude: 80.27 } });
 
+    await appointmentService.getClinicsDirectory({ latitude: 9.5872, longitude: 77.9514 });
+    expect(getSpy).toHaveBeenCalledWith('/appointments/clinics', { params: { latitude: 9.5872, longitude: 77.9514 } });
+
+    await appointmentService.getFirstAidGuidance({ species: 'DOG', severity: 'CRITICAL' });
+    expect(getSpy).toHaveBeenCalledWith('/appointments/first-aid', { params: { species: 'DOG', severity: 'CRITICAL' } });
+
     await appointmentService.getAppointments({ status: 'REQUESTED' });
     expect(getSpy).toHaveBeenCalledWith('/appointments/', { params: { status: 'REQUESTED' } });
 
@@ -144,6 +150,8 @@ describe('Veterinary Booking Engine & Clinical Consultation Tests', () => {
     await waitFor(() => {
       expect(screen.getByText('No Veterinary Clinics Found')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /24\/7 Emergency Only/i }));
   });
 
   it('VetDashboard renders appointments and handles Confirm and Complete consultation workflows', async () => {

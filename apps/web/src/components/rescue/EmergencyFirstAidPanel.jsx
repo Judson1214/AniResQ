@@ -61,7 +61,7 @@ export function EmergencyFirstAidPanel({
         </CardHeader>
 
         <CardContent className="p-5 space-y-5">
-          {loadingFirstAid || !firstAid ? (
+          {loadingFirstAid || !firstAid || !Array.isArray(firstAid.immediateSteps) ? (
             <div className="h-24 rounded-xl bg-slate-900/60 animate-pulse" />
           ) : (
             <>
@@ -95,7 +95,7 @@ export function EmergencyFirstAidPanel({
                     <CheckCircle2 className="w-4 h-4" /> Do
                   </p>
                   <ul className="space-y-1.5 text-xs text-slate-300">
-                    {firstAid.dos.map((item, idx) => (
+                    {(firstAid.dos || []).map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="text-emerald-400 font-bold">•</span>
                         <span>{item}</span>
@@ -109,7 +109,7 @@ export function EmergencyFirstAidPanel({
                     <XCircle className="w-4 h-4" /> Do Not
                   </p>
                   <ul className="space-y-1.5 text-xs text-slate-300">
-                    {firstAid.donts.map((item, idx) => (
+                    {(firstAid.donts || []).map((item, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="text-rose-400 font-bold">•</span>
                         <span>{item}</span>
@@ -142,7 +142,7 @@ export function EmergencyFirstAidPanel({
               <div className="h-24 rounded-xl bg-slate-900/60 animate-pulse" />
             ) : (
               <div className="grid md:grid-cols-3 gap-3">
-                {nearbyClinics.map((clinic) => (
+                {(Array.isArray(nearbyClinics) ? nearbyClinics : []).map((clinic) => (
                   <div
                     key={clinic.id}
                     className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3"

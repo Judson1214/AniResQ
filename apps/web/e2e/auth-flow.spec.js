@@ -280,6 +280,8 @@ test.describe('Authentication and Route Guard Flows', () => {
     await page.waitForTimeout(500);
 
     await page.getByRole('button', { name: /DISPATCH SOS/i }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /SOS Dispatched/i })).toBeVisible();
+    await page.getByRole('button', { name: /Go to Dashboard/i }).click();
     await expect(page).toHaveURL(/\/dashboard/);
   });
 
