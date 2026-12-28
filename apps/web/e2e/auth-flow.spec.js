@@ -252,7 +252,7 @@ test.describe('Authentication and Route Guard Flows', () => {
     await page.getByRole('button', { name: /Submit Application/i }).click();
 
     // Assert 409 duplicate error toast
-    await expect(page.getByText(/active open application/i)).toBeVisible();
+    await expect(page.getByText(/active open application/i).first()).toBeVisible();
   });
 
   test('report a rescue flow', async ({ page }) => {
